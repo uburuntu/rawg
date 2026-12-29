@@ -1,20 +1,9 @@
-from pkg_resources import parse_requirements
 from setuptools import find_packages, setup
 
 
 def read(filename):
-    with open(filename) as file:
+    with open(filename, encoding='utf-8') as file:
         return file.read()
-
-
-def load_requirements(filename: str) -> list:
-    requirements = []
-    for req in parse_requirements(read(filename)):
-        extras = '[{}]'.format(','.join(req.extras)) if req.extras else ''
-        requirements.append(
-            '{}{}{}'.format(req.name, extras, req.specifier)
-        )
-    return requirements
 
 
 setup(
@@ -28,9 +17,9 @@ setup(
     long_description_content_type="text/markdown",
     download_url='https://github.com/uburuntu/rawg/archive/master.zip',
     packages=find_packages(exclude=["test", "tests"]),
-    requires_python='>=3.6',
-    install_requires=load_requirements('requirements.txt'),
-    extras_require={'test': load_requirements('test-requirements.txt')},
+    python_requires='>=3.6',
+    install_requires=read('requirements.txt').splitlines(),
+    extras_require={'test': read('test-requirements.txt').splitlines()},
     keywords=['RAWG Video Games Database API', 'OpenAPI'],
     classifiers=[
         'Development Status :: 3 - Alpha',
