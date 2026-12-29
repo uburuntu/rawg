@@ -15,6 +15,7 @@ setup(
     author='uburuntu',
     author_email='bekbulatov.ramzan@ya.ru',
     url='https://github.com/uburuntu/rawg',
+    license='MIT',
     description='Async Python client for the RAWG video games database',
     long_description=read('README.md').replace('](docs/', '](' + docs),
     long_description_content_type="text/markdown",
