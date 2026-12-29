@@ -77,7 +77,15 @@ class GameSingle(object):
         'additions_count': 'int',
         'game_series_count': 'int',
         'esrb_rating': 'GameEsrbRating',
-        'platforms': 'list[GamePlatformsInner]'
+        'platforms': 'list[GamePlatformsInner]',
+        'genres': 'list[Genre]',
+        'tags': 'list[Tag]',
+        'stores': 'list[GameStore]',
+        'parent_platforms': 'list[GamePlatformsInner]',
+        'reviews_count': 'int',
+        'developers': 'list[Developer]',
+        'publishers': 'list[Publisher]',
+        'description_raw': 'str',
     }
 
     attribute_map = {
@@ -122,10 +130,20 @@ class GameSingle(object):
         'additions_count': 'additions_count',
         'game_series_count': 'game_series_count',
         'esrb_rating': 'esrb_rating',
-        'platforms': 'platforms'
+        'platforms': 'platforms',
+        'genres': 'genres',
+        'tags': 'tags',
+        'stores': 'stores',
+        'parent_platforms': 'parent_platforms',
+        'reviews_count': 'reviews_count',
+        'developers': 'developers',
+        'publishers': 'publishers',
+        'description_raw': 'description_raw',
     }
 
-    def __init__(self, id=None, slug=None, name=None, name_original=None, description=None, metacritic=None, metacritic_platforms=None, released=None, tba=None, updated=None, background_image=None, background_image_additional=None, website=None, rating=None, rating_top=None, ratings=None, reactions=None, added=None, added_by_status=None, playtime=None, screenshots_count=None, movies_count=None, creators_count=None, achievements_count=None, parent_achievements_count=None, reddit_url=None, reddit_name=None, reddit_description=None, reddit_logo=None, reddit_count=None, twitch_count=None, youtube_count=None, reviews_text_count=None, ratings_count=None, suggestions_count=None, alternative_names=None, metacritic_url=None, parents_count=None, additions_count=None, game_series_count=None, esrb_rating=None, platforms=None, local_vars_configuration=None):  # noqa: E501
+    def __init__(self, id=None, slug=None, name=None, name_original=None, description=None, metacritic=None, metacritic_platforms=None, released=None, tba=None, updated=None, background_image=None, background_image_additional=None, website=None, rating=None, rating_top=None, ratings=None, reactions=None, added=None, added_by_status=None, playtime=None, screenshots_count=None, movies_count=None, creators_count=None, achievements_count=None, parent_achievements_count=None, reddit_url=None, reddit_name=None, reddit_description=None, reddit_logo=None, reddit_count=None, twitch_count=None, youtube_count=None, reviews_text_count=None, ratings_count=None, suggestions_count=None, alternative_names=None, metacritic_url=None, parents_count=None, additions_count=None, game_series_count=None, esrb_rating=None, platforms=None, local_vars_configuration=None, *,  # noqa: E501
+                 genres=None, tags=None, stores=None, parent_platforms=None, reviews_count=None,
+                 developers=None, publishers=None, description_raw=None):
         """GameSingle - a model defined in OpenAPI"""  # noqa: E501
         if local_vars_configuration is None:
             local_vars_configuration = Configuration.get_default_copy()
@@ -257,6 +275,16 @@ class GameSingle(object):
         self.esrb_rating = esrb_rating
         if platforms is not None:
             self.platforms = platforms
+
+        # RAWG includes these fields in responses but omits them from Swagger.
+        self.genres = genres
+        self.tags = tags
+        self.stores = stores
+        self.parent_platforms = parent_platforms
+        self.reviews_count = reviews_count
+        self.developers = developers
+        self.publishers = publishers
+        self.description_raw = description_raw
 
     @property
     def id(self):

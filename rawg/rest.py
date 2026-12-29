@@ -10,6 +10,7 @@
 """
 
 
+import asyncio
 import io
 import json
 import logging
@@ -25,6 +26,18 @@ from rawg._credentials import clean_body, redact, without_key
 from rawg.exceptions import ApiException, ApiValueError
 
 logger = logging.getLogger(__name__)
+
+
+def _timeout(value):
+    if value is None:
+        return 5 * 60
+    if isinstance(value, tuple):
+        if len(value) != 2 or any(
+            t is not None and not isinstance(t, (int, float)) for t in value
+        ):
+            raise ApiValueError('_request_timeout must be a (connect, read) pair of seconds')
+        return aiohttp.ClientTimeout(connect=value[0], sock_read=value[1])
+    return value
 
 
 class RESTResponse(io.IOBase):
@@ -66,22 +79,33 @@ class RESTClientObject(object):
             ssl_context.check_hostname = False
             ssl_context.verify_mode = ssl.CERT_NONE
 
-        connector = aiohttp.TCPConnector(
-            limit=maxsize,
-            ssl=ssl_context
-        )
-
+        self._ssl_context = ssl_context
+        self._maxsize = maxsize
         self.proxy = configuration.proxy
         self.proxy_headers = configuration.proxy_headers
+        self._pool_manager = None
+        self._closed = False
 
-        # https pool manager
-        self.pool_manager = aiohttp.ClientSession(
-            connector=connector,
-            trust_env=True
-        )
+    @property
+    def pool_manager(self):
+        # Both objects bind to the running event loop. A client can be built
+        # before asyncio.run(), and closing an unused client needs no session.
+        if self._pool_manager is None:
+            if self._closed:
+                raise RuntimeError('Session is closed')
+            connector = aiohttp.TCPConnector(limit=self._maxsize, ssl=self._ssl_context)
+            self._pool_manager = aiohttp.ClientSession(connector=connector, trust_env=True)
+        return self._pool_manager
+
+    @pool_manager.setter
+    def pool_manager(self, session):
+        self._pool_manager = session
 
     async def close(self):
-        await self.pool_manager.close()
+        if not self._closed:
+            self._closed = True
+            if self._pool_manager is not None:
+                await self._pool_manager.close()
 
     async def request(self, method, url, query_params=None, headers=None,
                       body=None, post_params=None, _preload_content=True,
@@ -103,6 +127,8 @@ class RESTClientObject(object):
                                  timeout. It can also be a pair (tuple) of
                                  (connection, read) timeouts.
         """
+        if self._closed:
+            raise RuntimeError('Session is closed')
         method = method.upper()
         assert method in ['GET', 'HEAD', 'DELETE', 'POST', 'PUT',
                           'PATCH', 'OPTIONS']
@@ -113,8 +139,7 @@ class RESTClientObject(object):
             )
 
         post_params = post_params or {}
-        headers = headers or {}
-        timeout = _request_timeout or 5 * 60
+        headers = CIMultiDict(headers or {})
 
         if 'Content-Type' not in headers:
             headers['Content-Type'] = 'application/json'
@@ -122,8 +147,11 @@ class RESTClientObject(object):
         args = {
             "method": method,
             "url": url,
-            "timeout": timeout,
-            "headers": headers
+            "timeout": _timeout(_request_timeout),
+            "headers": headers,
+            # RAWG uses query credentials. Do not follow a Location that
+            # might forward the key or caller-supplied headers elsewhere.
+            "allow_redirects": False,
         }
 
         if self.proxy:
@@ -176,9 +204,9 @@ class RESTClientObject(object):
             if not _preload_content:
                 return response
             data = await response.read()
-        except aiohttp.ClientError as exc:
+        except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
             # Some aiohttp exceptions include the full request URL in str/repr.
-            if not _preload_content or not key:
+            if not key:
                 raise
             details = '{} {!r}'.format(exc, exc)
             if redact(details, key) == details:

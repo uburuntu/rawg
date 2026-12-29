@@ -1,5 +1,6 @@
 """Exercise RAWG credential handling with a mocked aiohttp transport."""
 
+import asyncio
 import json
 from urllib.parse import parse_qsl, quote_plus, urlsplit
 from unittest.mock import AsyncMock
@@ -20,11 +21,13 @@ class TestApiCredentials(ApiTestCase):
         self.client = self.api.api_client
         self.client.configuration.api_key = {'key': self.key}
         self.encoded_key = quote_plus(self.key)
+        self.normalized_key = self.encoded_key.replace('%2F', '/')
 
     def assert_private(self, *values):
         for value in values:
             self.assertNotIn(self.key, str(value))
             self.assertNotIn(self.encoded_key, str(value))
+            self.assertNotIn(self.normalized_key, str(value))
 
     async def test_pagination_links_and_preloaded_data(self):
         link = ('https://example.invalid/games?key=' + self.encoded_key +
@@ -80,6 +83,38 @@ class TestApiCredentials(ApiTestCase):
         with self.assertRaises(rawg.ApiException) as raised:
             await self.api.games_read(id=1)
         self.assert_private(raised.exception, repr(raised.exception))
+
+    async def test_credentials_in_normalized_timeout_url_are_private_even_in_raw_mode(self):
+        url = 'https://example.invalid/games?page=2&key=' + self.normalized_key
+        self.request.side_effect = asyncio.TimeoutError('Timed out accessing ' + url)
+        with self.assertRaises(rawg.ApiException) as raised:
+            await self.api.games_list(_preload_content=False)
+        self.assert_private(raised.exception, repr(raised.exception))
+
+    async def test_redirect_is_not_followed_or_exposed_with_credentials(self):
+        self.respond_with({})
+        response = self.request.return_value
+        response.status = 302
+        response.headers = {'Location': 'http://other.invalid/?key=' + self.encoded_key + '&page=2'}
+        with self.assertRaises(rawg.ApiException) as raised:
+            await self.api.games_list()
+        self.request.assert_awaited_once()
+        self.assertFalse(self.request.await_args.kwargs['allow_redirects'])
+        self.assertEqual(raised.exception.status, 302)
+        self.assertEqual(raised.exception.headers['location'], 'http://other.invalid/?page=2')
+        self.assert_private(raised.exception)
+
+    async def test_echoed_url_in_success_data_and_headers(self):
+        url = 'https://example.invalid/games?key=' + self.normalized_key + '&page=3'
+        other = 'https://other.invalid/?key=unrelated'
+        self.respond_with({'count': 0, 'results': [], 'echo': url, 'other': other})
+        self.request.return_value.headers = {'X-Request-URL': url}
+        await self.api.games_list()
+        response = self.client.last_response
+        self.assert_private(response.data, response.headers)
+        payload = json.loads(response.data)
+        self.assertIn('&page=3', payload['echo'])
+        self.assertEqual(payload['other'], other)
 
     async def test_json_error_preserves_structure_but_redacts_key_echoes(self):
         self.respond_with({'detail': ['Invalid key ' + self.key],

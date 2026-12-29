@@ -54,7 +54,13 @@ class Game(object):
         'suggestions_count': 'int',
         'updated': 'datetime',
         'esrb_rating': 'GameEsrbRating',
-        'platforms': 'list[GamePlatformsInner]'
+        'platforms': 'list[GamePlatformsInner]',
+        'genres': 'list[Genre]',
+        'tags': 'list[Tag]',
+        'stores': 'list[GameStore]',
+        'parent_platforms': 'list[GamePlatformsInner]',
+        'reviews_count': 'int',
+        'short_screenshots': 'list[ScreenShot]',
     }
 
     attribute_map = {
@@ -76,10 +82,18 @@ class Game(object):
         'suggestions_count': 'suggestions_count',
         'updated': 'updated',
         'esrb_rating': 'esrb_rating',
-        'platforms': 'platforms'
+        'platforms': 'platforms',
+        'genres': 'genres',
+        'tags': 'tags',
+        'stores': 'stores',
+        'parent_platforms': 'parent_platforms',
+        'reviews_count': 'reviews_count',
+        'short_screenshots': 'short_screenshots',
     }
 
-    def __init__(self, id=None, slug=None, name=None, released=None, tba=None, background_image=None, rating=None, rating_top=None, ratings=None, ratings_count=None, reviews_text_count=None, added=None, added_by_status=None, metacritic=None, playtime=None, suggestions_count=None, updated=None, esrb_rating=None, platforms=None, local_vars_configuration=None):  # noqa: E501
+    def __init__(self, id=None, slug=None, name=None, released=None, tba=None, background_image=None, rating=None, rating_top=None, ratings=None, ratings_count=None, reviews_text_count=None, added=None, added_by_status=None, metacritic=None, playtime=None, suggestions_count=None, updated=None, esrb_rating=None, platforms=None, local_vars_configuration=None, *,  # noqa: E501
+                 genres=None, tags=None, stores=None, parent_platforms=None, reviews_count=None,
+                 short_screenshots=None):
         """Game - a model defined in OpenAPI"""  # noqa: E501
         if local_vars_configuration is None:
             local_vars_configuration = Configuration.get_default_copy()
@@ -142,6 +156,14 @@ class Game(object):
         self.esrb_rating = esrb_rating
         if platforms is not None:
             self.platforms = platforms
+
+        # RAWG includes these fields in responses but omits them from Swagger.
+        self.genres = genres
+        self.tags = tags
+        self.stores = stores
+        self.parent_platforms = parent_platforms
+        self.reviews_count = reviews_count
+        self.short_screenshots = short_screenshots
 
     @property
     def id(self):

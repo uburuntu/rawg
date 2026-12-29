@@ -1,5 +1,10 @@
 # GameSingle
 
+Game details from [games_read](GamesApi.md#games_read). The `description`
+field can contain HTML. Use `description_raw` when you need plain text.
+
+Optional collections can be `None` when omitted or null. To iterate safely,
+use `for genre in game.genres or []:` in your code.
 
 ## Properties
 Name | Type | Description | Notes
@@ -46,6 +51,14 @@ Name | Type | Description | Notes
 **game_series_count** | **int** |  | [optional] [readonly] 
 **esrb_rating** | [**GameEsrbRating**](GameEsrbRating.md) |  | [optional] 
 **platforms** | [**list[GamePlatformsInner]**](GamePlatformsInner.md) |  | [optional] 
+**genres** | [**list[Genre]**](Genre.md) | Game genres. | [optional] [readonly]
+**tags** | [**list[Tag]**](Tag.md) | Tags with their language codes. | [optional] [readonly]
+**stores** | [**list[GameStore]**](GameStore.md) | Store listings with nested store metadata. | [optional] [readonly]
+**parent_platforms** | [**list[GamePlatformsInner]**](GamePlatformsInner.md) | Platform families. Use `entry.platform.name` for the display name. | [optional] [readonly]
+**reviews_count** | **int** | Number of reviews. | [optional] [readonly]
+**developers** | [**list[Developer]**](Developer.md) | Studios that developed the game. | [optional] [readonly]
+**publishers** | [**list[Publisher]**](Publisher.md) | Publishers of the game. | [optional] [readonly]
+**description_raw** | **str** | Plain-text version of the description. | [optional] [readonly]
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 
