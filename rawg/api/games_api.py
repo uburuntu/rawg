@@ -37,73 +37,45 @@ class GamesApi(object):
         self.api_client = api_client
 
     def games_achievements_read(self, id, **kwargs):  # noqa: E501
-        """Get a list of game achievements.  # noqa: E501
+        """Fetch a page of game achievements by game ID or slug.
 
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
+        Await this method on a client configured with a RAWG API key.
+        A legacy response containing a single object still returns ParentAchievement.
 
-        >>> thread = api.games_achievements_read(id, async_req=True)
-        >>> result = thread.get()
-
-        :param id: An ID or a slug identifying this Game. (required)
+        :param id: A game ID or slug.
         :type id: str
-        :param async_req: Whether to execute the request asynchronously.
-        :type async_req: bool, optional
-        :param _preload_content: if False, the urllib3.HTTPResponse object will
-                                 be returned without reading/decoding response
-                                 data. Default is True.
-        :type _preload_content: bool, optional
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :return: Returns the result object.
-                 If the method is called asynchronously,
-                 returns the request thread.
-        :rtype: ParentAchievement
+        :param page: One-based page number.
+        :type page: int
+        :param page_size: Number of records per page.
+        :type page_size: int
+        :param _request_timeout: Total request timeout in seconds.
+        :param _preload_content: Set to False to return the raw aiohttp response.
+        :rtype: GamesAchievementsList200Response
         """
         kwargs['_return_http_data_only'] = True
         return self.games_achievements_read_with_http_info(id, **kwargs)  # noqa: E501
 
     def games_achievements_read_with_http_info(self, id, **kwargs):  # noqa: E501
-        """Get a list of game achievements.  # noqa: E501
+        """Fetch a page of game achievements by game ID or slug.
 
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
+        Await this method on a client configured with a RAWG API key.
+        A legacy response containing a single object still returns ParentAchievement.
 
-        >>> thread = api.games_achievements_read_with_http_info(id, async_req=True)
-        >>> result = thread.get()
-
-        :param id: An ID or a slug identifying this Game. (required)
+        :param id: A game ID or slug.
         :type id: str
-        :param async_req: Whether to execute the request asynchronously.
-        :type async_req: bool, optional
-        :param _return_http_data_only: response data without head status code
-                                       and headers
-        :type _return_http_data_only: bool, optional
-        :param _preload_content: if False, the urllib3.HTTPResponse object will
-                                 be returned without reading/decoding response
-                                 data. Default is True.
-        :type _preload_content: bool, optional
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the authentication
-                              in the spec for a single request.
-        :type _request_auth: dict, optional
-        :type _content_type: string, optional: force content-type for the request
-        :return: Returns the result object.
-                 If the method is called asynchronously,
-                 returns the request thread.
-        :rtype: tuple(ParentAchievement, status_code(int), headers(HTTPHeaderDict))
+        :param page: One-based page number.
+        :type page: int
+        :param page_size: Number of records per page.
+        :type page_size: int
+        :param _request_timeout: Total request timeout in seconds.
+        :param _preload_content: Set to False to return the raw aiohttp response.
+        :rtype: tuple(GamesAchievementsList200Response, int, headers)
         """
 
         local_var_params = locals()
 
         all_params = [
-            'id'
+            'id', 'page', 'page_size'
         ]
         all_params.extend(
             [
@@ -136,6 +108,9 @@ class GamesApi(object):
             path_params['id'] = local_var_params['id']  # noqa: E501
 
         query_params = []
+        for param in ('page', 'page_size'):
+            if local_var_params.get(param) is not None:
+                query_params.append((param, local_var_params[param]))
 
         header_params = dict(local_var_params.get('_headers', {}))
 
@@ -151,7 +126,7 @@ class GamesApi(object):
         auth_settings = []  # noqa: E501
 
         response_types_map = {
-            200: "ParentAchievement",
+            200: "GamesAchievementsList200Response",
         }
 
         return self.api_client.call_api(
@@ -912,73 +887,45 @@ class GamesApi(object):
             _request_auth=local_var_params.get('_request_auth'))
 
     def games_movies_read(self, id, **kwargs):  # noqa: E501
-        """Get a list of game trailers.  # noqa: E501
+        """Fetch a page of game trailers by game ID or slug.
 
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
+        Await this method on a client configured with a RAWG API key.
+        A legacy response containing a single object still returns Movie.
 
-        >>> thread = api.games_movies_read(id, async_req=True)
-        >>> result = thread.get()
-
-        :param id: An ID or a slug identifying this Game. (required)
+        :param id: A game ID or slug.
         :type id: str
-        :param async_req: Whether to execute the request asynchronously.
-        :type async_req: bool, optional
-        :param _preload_content: if False, the urllib3.HTTPResponse object will
-                                 be returned without reading/decoding response
-                                 data. Default is True.
-        :type _preload_content: bool, optional
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :return: Returns the result object.
-                 If the method is called asynchronously,
-                 returns the request thread.
-        :rtype: Movie
+        :param page: One-based page number.
+        :type page: int
+        :param page_size: Number of records per page.
+        :type page_size: int
+        :param _request_timeout: Total request timeout in seconds.
+        :param _preload_content: Set to False to return the raw aiohttp response.
+        :rtype: GamesMoviesList200Response
         """
         kwargs['_return_http_data_only'] = True
         return self.games_movies_read_with_http_info(id, **kwargs)  # noqa: E501
 
     def games_movies_read_with_http_info(self, id, **kwargs):  # noqa: E501
-        """Get a list of game trailers.  # noqa: E501
+        """Fetch a page of game trailers by game ID or slug.
 
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
+        Await this method on a client configured with a RAWG API key.
+        A legacy response containing a single object still returns Movie.
 
-        >>> thread = api.games_movies_read_with_http_info(id, async_req=True)
-        >>> result = thread.get()
-
-        :param id: An ID or a slug identifying this Game. (required)
+        :param id: A game ID or slug.
         :type id: str
-        :param async_req: Whether to execute the request asynchronously.
-        :type async_req: bool, optional
-        :param _return_http_data_only: response data without head status code
-                                       and headers
-        :type _return_http_data_only: bool, optional
-        :param _preload_content: if False, the urllib3.HTTPResponse object will
-                                 be returned without reading/decoding response
-                                 data. Default is True.
-        :type _preload_content: bool, optional
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the authentication
-                              in the spec for a single request.
-        :type _request_auth: dict, optional
-        :type _content_type: string, optional: force content-type for the request
-        :return: Returns the result object.
-                 If the method is called asynchronously,
-                 returns the request thread.
-        :rtype: tuple(Movie, status_code(int), headers(HTTPHeaderDict))
+        :param page: One-based page number.
+        :type page: int
+        :param page_size: Number of records per page.
+        :type page_size: int
+        :param _request_timeout: Total request timeout in seconds.
+        :param _preload_content: Set to False to return the raw aiohttp response.
+        :rtype: tuple(GamesMoviesList200Response, int, headers)
         """
 
         local_var_params = locals()
 
         all_params = [
-            'id'
+            'id', 'page', 'page_size'
         ]
         all_params.extend(
             [
@@ -1011,6 +958,9 @@ class GamesApi(object):
             path_params['id'] = local_var_params['id']  # noqa: E501
 
         query_params = []
+        for param in ('page', 'page_size'):
+            if local_var_params.get(param) is not None:
+                query_params.append((param, local_var_params[param]))
 
         header_params = dict(local_var_params.get('_headers', {}))
 
@@ -1026,7 +976,7 @@ class GamesApi(object):
         auth_settings = []  # noqa: E501
 
         response_types_map = {
-            200: "Movie",
+            200: "GamesMoviesList200Response",
         }
 
         return self.api_client.call_api(
@@ -1331,73 +1281,45 @@ class GamesApi(object):
             _request_auth=local_var_params.get('_request_auth'))
 
     def games_reddit_read(self, id, **kwargs):  # noqa: E501
-        """Get a list of most recent posts from the game's subreddit.  # noqa: E501
+        """Fetch a page of Reddit posts about a game by game ID or slug.
 
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
+        Await this method on a client configured with a RAWG API key.
+        A legacy response containing a single object still returns Reddit.
 
-        >>> thread = api.games_reddit_read(id, async_req=True)
-        >>> result = thread.get()
-
-        :param id: An ID or a slug identifying this Game. (required)
+        :param id: A game ID or slug.
         :type id: str
-        :param async_req: Whether to execute the request asynchronously.
-        :type async_req: bool, optional
-        :param _preload_content: if False, the urllib3.HTTPResponse object will
-                                 be returned without reading/decoding response
-                                 data. Default is True.
-        :type _preload_content: bool, optional
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :return: Returns the result object.
-                 If the method is called asynchronously,
-                 returns the request thread.
-        :rtype: Reddit
+        :param page: One-based page number.
+        :type page: int
+        :param page_size: Number of records per page.
+        :type page_size: int
+        :param _request_timeout: Total request timeout in seconds.
+        :param _preload_content: Set to False to return the raw aiohttp response.
+        :rtype: GamesRedditList200Response
         """
         kwargs['_return_http_data_only'] = True
         return self.games_reddit_read_with_http_info(id, **kwargs)  # noqa: E501
 
     def games_reddit_read_with_http_info(self, id, **kwargs):  # noqa: E501
-        """Get a list of most recent posts from the game's subreddit.  # noqa: E501
+        """Fetch a page of Reddit posts about a game by game ID or slug.
 
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
+        Await this method on a client configured with a RAWG API key.
+        A legacy response containing a single object still returns Reddit.
 
-        >>> thread = api.games_reddit_read_with_http_info(id, async_req=True)
-        >>> result = thread.get()
-
-        :param id: An ID or a slug identifying this Game. (required)
+        :param id: A game ID or slug.
         :type id: str
-        :param async_req: Whether to execute the request asynchronously.
-        :type async_req: bool, optional
-        :param _return_http_data_only: response data without head status code
-                                       and headers
-        :type _return_http_data_only: bool, optional
-        :param _preload_content: if False, the urllib3.HTTPResponse object will
-                                 be returned without reading/decoding response
-                                 data. Default is True.
-        :type _preload_content: bool, optional
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the authentication
-                              in the spec for a single request.
-        :type _request_auth: dict, optional
-        :type _content_type: string, optional: force content-type for the request
-        :return: Returns the result object.
-                 If the method is called asynchronously,
-                 returns the request thread.
-        :rtype: tuple(Reddit, status_code(int), headers(HTTPHeaderDict))
+        :param page: One-based page number.
+        :type page: int
+        :param page_size: Number of records per page.
+        :type page_size: int
+        :param _request_timeout: Total request timeout in seconds.
+        :param _preload_content: Set to False to return the raw aiohttp response.
+        :rtype: tuple(GamesRedditList200Response, int, headers)
         """
 
         local_var_params = locals()
 
         all_params = [
-            'id'
+            'id', 'page', 'page_size'
         ]
         all_params.extend(
             [
@@ -1430,6 +1352,9 @@ class GamesApi(object):
             path_params['id'] = local_var_params['id']  # noqa: E501
 
         query_params = []
+        for param in ('page', 'page_size'):
+            if local_var_params.get(param) is not None:
+                query_params.append((param, local_var_params[param]))
 
         header_params = dict(local_var_params.get('_headers', {}))
 
@@ -1445,7 +1370,7 @@ class GamesApi(object):
         auth_settings = []  # noqa: E501
 
         response_types_map = {
-            200: "Reddit",
+            200: "GamesRedditList200Response",
         }
 
         return self.api_client.call_api(

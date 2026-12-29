@@ -2,6 +2,9 @@
 
 All URIs are relative to *https://api.rawg.io/api*
 
+Set the `RAWG_API_KEY` environment variable to your [RAWG API key](https://rawg.io/apidocs)
+before running these examples.
+
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**tags_list**](TagsApi.md#tags_list) | **GET** /tags | Get a list of tags.
@@ -16,31 +19,22 @@ Get a list of tags.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.TagsApi(api_client)
-    page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.TagsApi(client)
+        page = await api.tags_list(page_size=5)
+        for tag in page.results:
+            print(tag.id, tag.name)
 
-    try:
-        # Get a list of tags.
-        api_response = api_instance.tags_list(page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling TagsApi->tags_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -56,7 +50,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -75,33 +69,26 @@ No authorization required
 
 Get details of the tag.
 
+Use an ID from [tags_list](#tags_list).
+
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.TagsApi(api_client)
-    id = 56 # int | A unique integer value identifying this Tag.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.TagsApi(client)
+        tag = await api.tags_read(id=31)
+        print(tag.name, tag.games_count)
 
-    try:
-        # Get details of the tag.
-        api_response = api_instance.tags_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling TagsApi->tags_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -116,7 +103,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 

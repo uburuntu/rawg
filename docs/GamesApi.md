@@ -2,71 +2,71 @@
 
 All URIs are relative to *https://api.rawg.io/api*
 
+Set the `RAWG_API_KEY` environment variable to your [RAWG API key](https://rawg.io/apidocs)
+before running these examples.
+
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**games_achievements_read**](GamesApi.md#games_achievements_read) | **GET** /games/{id}/achievements | Get a list of game achievements.
-[**games_additions_list**](GamesApi.md#games_additions_list) | **GET** /games/{game_pk}/additions | Get a list of DLC&#39;s for the game, GOTY and other editions, companion apps, etc.
+[**games_additions_list**](GamesApi.md#games_additions_list) | **GET** /games/{game_pk}/additions | List downloadable content, editions and companion apps.
 [**games_development_team_list**](GamesApi.md#games_development_team_list) | **GET** /games/{game_pk}/development-team | Get a list of individual creators that were part of the development team.
 [**games_game_series_list**](GamesApi.md#games_game_series_list) | **GET** /games/{game_pk}/game-series | Get a list of games that are part of the same series.
 [**games_list**](GamesApi.md#games_list) | **GET** /games | Get a list of games.
 [**games_movies_read**](GamesApi.md#games_movies_read) | **GET** /games/{id}/movies | Get a list of game trailers.
-[**games_parent_games_list**](GamesApi.md#games_parent_games_list) | **GET** /games/{game_pk}/parent-games | Get a list of parent games for DLC&#39;s and editions.
+[**games_parent_games_list**](GamesApi.md#games_parent_games_list) | **GET** /games/{game_pk}/parent-games | List parent games for downloadable content and editions.
 [**games_read**](GamesApi.md#games_read) | **GET** /games/{id} | Get details of the game.
 [**games_reddit_read**](GamesApi.md#games_reddit_read) | **GET** /games/{id}/reddit | Get a list of most recent posts from the game&#39;s subreddit.
 [**games_screenshots_list**](GamesApi.md#games_screenshots_list) | **GET** /games/{game_pk}/screenshots | Get screenshots for the game.
 [**games_stores_list**](GamesApi.md#games_stores_list) | **GET** /games/{game_pk}/stores | Get links to the stores that sell the game.
-[**games_suggested_read**](GamesApi.md#games_suggested_read) | **GET** /games/{id}/suggested | Get a list of visually similar games, available only for business and enterprise API users.
-[**games_twitch_read**](GamesApi.md#games_twitch_read) | **GET** /games/{id}/twitch | Get streams on Twitch associated with the game, available only for business and enterprise API users.
-[**games_youtube_read**](GamesApi.md#games_youtube_read) | **GET** /games/{id}/youtube | Get videos from YouTube associated with the game, available only for business and enterprise API users.
+[**games_suggested_read**](GamesApi.md#games_suggested_read) | **GET** /games/{id}/suggested | Get visually similar games. Access can depend on your API plan.
+[**games_twitch_read**](GamesApi.md#games_twitch_read) | **GET** /games/{id}/twitch | Get streams on Twitch associated with the game. Access can depend on your API plan.
+[**games_youtube_read**](GamesApi.md#games_youtube_read) | **GET** /games/{id}/youtube | Get videos from YouTube associated with the game. Access can depend on your API plan.
 
 
 # **games_achievements_read**
-> ParentAchievement games_achievements_read(id)
+> GamesAchievementsList200Response games_achievements_read(id, page=page, page_size=page_size)
 
 Get a list of game achievements.
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    id = 'id_example' # str | An ID or a slug identifying this Game.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        response = await api.games_achievements_read(id=4200, page=1, page_size=5)
+        items = [response] if isinstance(response, rawg.ParentAchievement) else response.results
+        for achievement in items:
+            print(achievement.name, achievement.percent)
 
-    try:
-        # Get a list of game achievements.
-        api_response = api_instance.games_achievements_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_achievements_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **id** | **str**| An ID or a slug identifying this Game. | 
+ **id** | **int** or **str** | Game ID or slug. |
+ **page** | **int** | Page number, starting at 1. | [optional]
+ **page_size** | **int** | Number of results per page. | [optional]
 
 ### Return type
 
-[**ParentAchievement**](ParentAchievement.md)
+`GamesAchievementsList200Response` exposes `count`, `next`, `previous` and a `results` list of
+[**ParentAchievement**](ParentAchievement.md) objects. If RAWG returns a legacy single item,
+the client returns that `ParentAchievement` directly.
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -83,44 +83,34 @@ No authorization required
 # **games_additions_list**
 > GamesList200Response games_additions_list(game_pk, page=page, page_size=page_size)
 
-Get a list of DLC's for the game, GOTY and other editions, companion apps, etc.
+List downloadable content, editions and companion apps.
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    game_pk = 'game_pk_example' # str | 
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        page = await api.games_additions_list(game_pk='4200', page_size=5)
+        for addition in page.results:
+            print(addition.id, addition.name)
 
-    try:
-        # Get a list of DLC's for the game, GOTY and other editions, companion apps, etc.
-        api_response = api_instance.games_additions_list(game_pk, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_additions_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **game_pk** | **str**|  | 
+ **game_pk** | **str** | Game ID from [games_list](#games_list). |
  **page** | **int**| A page number within the paginated result set. | [optional] 
  **page_size** | **int**| Number of results to return per page. | [optional] 
 
@@ -130,7 +120,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -152,40 +142,29 @@ Get a list of individual creators that were part of the development team.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    game_pk = 'game_pk_example' # str | 
-ordering = 'ordering_example' # str | Which field to use when ordering the results. (optional)
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        page = await api.games_development_team_list(game_pk='4200', page_size=5)
+        for creator in page.results:
+            print(creator.id, creator.name)
 
-    try:
-        # Get a list of individual creators that were part of the development team.
-        api_response = api_instance.games_development_team_list(game_pk, ordering=ordering, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_development_team_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **game_pk** | **str**|  | 
+ **game_pk** | **str** | Game ID from [games_list](#games_list). |
  **ordering** | **str**| Which field to use when ordering the results. | [optional] 
  **page** | **int**| A page number within the paginated result set. | [optional] 
  **page_size** | **int**| Number of results to return per page. | [optional] 
@@ -196,7 +175,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -218,39 +197,29 @@ Get a list of games that are part of the same series.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    game_pk = 'game_pk_example' # str | 
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        page = await api.games_game_series_list(game_pk='4200', page_size=5)
+        for game in page.results:
+            print(game.id, game.name)
 
-    try:
-        # Get a list of games that are part of the same series.
-        api_response = api_instance.games_game_series_list(game_pk, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_game_series_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **game_pk** | **str**|  | 
+ **game_pk** | **str** | Game ID from [games_list](#games_list). |
  **page** | **int**| A page number within the paginated result set. | [optional] 
  **page_size** | **int**| Number of results to return per page. | [optional] 
 
@@ -260,7 +229,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -323,7 +292,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-Pass a [RAWG API key](https://rawg.io/apidocs) in the client configuration.
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -338,52 +307,49 @@ Pass a [RAWG API key](https://rawg.io/apidocs) in the client configuration.
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **games_movies_read**
-> Movie games_movies_read(id)
+> GamesMoviesList200Response games_movies_read(id, page=page, page_size=page_size)
 
 Get a list of game trailers.
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    id = 'id_example' # str | An ID or a slug identifying this Game.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        response = await api.games_movies_read(id='grand-theft-auto-v', page=1, page_size=5)
+        items = [response] if isinstance(response, rawg.Movie) else response.results
+        for trailer in items:
+            print(trailer.id, trailer.name)
 
-    try:
-        # Get a list of game trailers.
-        api_response = api_instance.games_movies_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_movies_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **id** | **str**| An ID or a slug identifying this Game. | 
+ **id** | **int** or **str** | Game ID or slug. |
+ **page** | **int** | Page number, starting at 1. | [optional]
+ **page_size** | **int** | Number of results per page. | [optional]
 
 ### Return type
 
-[**Movie**](Movie.md)
+`GamesMoviesList200Response` exposes `count`, `next`, `previous` and a `results` list of
+[**Movie**](Movie.md) objects. If RAWG returns a legacy single item,
+the client returns that `Movie` directly.
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -400,44 +366,37 @@ No authorization required
 # **games_parent_games_list**
 > GamesList200Response games_parent_games_list(game_pk, page=page, page_size=page_size)
 
-Get a list of parent games for DLC's and editions.
+List parent games for downloadable content and editions.
+
+Replace `4200` with the ID of a DLC or edition from [games_additions_list](#games_additions_list).
+A base game can have an empty list of parents.
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    game_pk = 'game_pk_example' # str | 
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        page = await api.games_parent_games_list(game_pk='4200', page_size=5)
+        for parent in page.results:
+            print(parent.id, parent.name)
 
-    try:
-        # Get a list of parent games for DLC's and editions.
-        api_response = api_instance.games_parent_games_list(game_pk, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_parent_games_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **game_pk** | **str**|  | 
+ **game_pk** | **str** | Game ID from [games_list](#games_list). |
  **page** | **int**| A page number within the paginated result set. | [optional] 
  **page_size** | **int**| Number of results to return per page. | [optional] 
 
@@ -447,7 +406,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -487,7 +446,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-Pass a [RAWG API key](https://rawg.io/apidocs) in the client configuration.
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -502,52 +461,49 @@ Pass a [RAWG API key](https://rawg.io/apidocs) in the client configuration.
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **games_reddit_read**
-> Reddit games_reddit_read(id)
+> GamesRedditList200Response games_reddit_read(id, page=page, page_size=page_size)
 
 Get a list of most recent posts from the game's subreddit.
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    id = 'id_example' # str | An ID or a slug identifying this Game.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        response = await api.games_reddit_read(id='portal-2', page=1, page_size=5)
+        items = [response] if isinstance(response, rawg.Reddit) else response.results
+        for post in items:
+            print(post.id, post.name)
 
-    try:
-        # Get a list of most recent posts from the game's subreddit.
-        api_response = api_instance.games_reddit_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_reddit_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **id** | **str**| An ID or a slug identifying this Game. | 
+ **id** | **int** or **str** | Game ID or slug. |
+ **page** | **int** | Page number, starting at 1. | [optional]
+ **page_size** | **int** | Number of results per page. | [optional]
 
 ### Return type
 
-[**Reddit**](Reddit.md)
+`GamesRedditList200Response` exposes `count`, `next`, `previous` and a `results` list of
+[**Reddit**](Reddit.md) objects. If RAWG returns a legacy single item,
+the client returns that `Reddit` directly.
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -569,40 +525,29 @@ Get screenshots for the game.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    game_pk = 'game_pk_example' # str | 
-ordering = 'ordering_example' # str | Which field to use when ordering the results. (optional)
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        page = await api.games_screenshots_list(game_pk='4200', page_size=5)
+        for shot in page.results:
+            print(shot.id, shot.width, shot.height)
 
-    try:
-        # Get screenshots for the game.
-        api_response = api_instance.games_screenshots_list(game_pk, ordering=ordering, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_screenshots_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **game_pk** | **str**|  | 
+ **game_pk** | **str** | Game ID from [games_list](#games_list). |
  **ordering** | **str**| Which field to use when ordering the results. | [optional] 
  **page** | **int**| A page number within the paginated result set. | [optional] 
  **page_size** | **int**| Number of results to return per page. | [optional] 
@@ -613,7 +558,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -635,40 +580,29 @@ Get links to the stores that sell the game.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    game_pk = 'game_pk_example' # str | 
-ordering = 'ordering_example' # str | Which field to use when ordering the results. (optional)
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        page = await api.games_stores_list(game_pk='4200', page_size=5)
+        for link in page.results:
+            print(link.store_id, link.game_id)
 
-    try:
-        # Get links to the stores that sell the game.
-        api_response = api_instance.games_stores_list(game_pk, ordering=ordering, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_stores_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **game_pk** | **str**|  | 
+ **game_pk** | **str** | Game ID from [games_list](#games_list). |
  **ordering** | **str**| Which field to use when ordering the results. | [optional] 
  **page** | **int**| A page number within the paginated result set. | [optional] 
  **page_size** | **int**| Number of results to return per page. | [optional] 
@@ -679,7 +613,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -696,35 +630,33 @@ No authorization required
 # **games_suggested_read**
 > GameSingle games_suggested_read(id)
 
-Get a list of visually similar games, available only for business and enterprise API users.
+Get visually similar games.
+
+Access can depend on your [RAWG API plan](https://rawg.io/apidocs). If you get
+HTTP 401, check your key and whether your plan includes this endpoint.
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    id = 'id_example' # str | An ID or a slug identifying this Game.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        try:
+            game = await api.games_suggested_read(id='portal-2')
+        except rawg.ApiException as exc:
+            print('Request failed with HTTP status', exc.status)
+        else:
+            print(game.name)
 
-    try:
-        # Get a list of visually similar games, available only for business and enterprise API users.
-        api_response = api_instance.games_suggested_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_suggested_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -739,7 +671,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -750,41 +682,40 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** |  |  -  |
+**401** | Check your API key and plan access. | - |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **games_twitch_read**
 > Twitch games_twitch_read(id)
 
-Get streams on Twitch associated with the game, available only for business and enterprise API users.
+Get streams on Twitch associated with the game.
+
+Access can depend on your [RAWG API plan](https://rawg.io/apidocs). If you get
+HTTP 401, check your key and whether your plan includes this endpoint.
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    id = 'id_example' # str | An ID or a slug identifying this Game.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        try:
+            stream = await api.games_twitch_read(id='portal-2')
+        except rawg.ApiException as exc:
+            print('Request failed with HTTP status', exc.status)
+        else:
+            print(stream.name)
 
-    try:
-        # Get streams on Twitch associated with the game, available only for business and enterprise API users.
-        api_response = api_instance.games_twitch_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_twitch_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -799,7 +730,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -810,41 +741,40 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** |  |  -  |
+**401** | Check your API key and plan access. | - |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **games_youtube_read**
 > Youtube games_youtube_read(id)
 
-Get videos from YouTube associated with the game, available only for business and enterprise API users.
+Get videos from YouTube associated with the game.
+
+Access can depend on your [RAWG API plan](https://rawg.io/apidocs). If you get
+HTTP 401, check your key and whether your plan includes this endpoint.
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    id = 'id_example' # str | An ID or a slug identifying this Game.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        try:
+            video = await api.games_youtube_read(id='portal-2')
+        except rawg.ApiException as exc:
+            print('Request failed with HTTP status', exc.status)
+        else:
+            print(video.name)
 
-    try:
-        # Get videos from YouTube associated with the game, available only for business and enterprise API users.
-        api_response = api_instance.games_youtube_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_youtube_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -859,7 +789,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -870,6 +800,7 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** |  |  -  |
+**401** | Check your API key and plan access. | - |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

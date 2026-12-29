@@ -44,6 +44,11 @@ from rawg.models.developer_single import DeveloperSingle
 from rawg.models.developers_list200_response import DevelopersList200Response
 from rawg.models.game import Game
 from rawg.models.game_esrb_rating import GameEsrbRating
+from rawg.models.game_pages import (
+    GamesAchievementsList200Response,
+    GamesMoviesList200Response,
+    GamesRedditList200Response,
+)
 from rawg.models.game_person_list import GamePersonList
 from rawg.models.game_platform_metacritic import GamePlatformMetacritic
 from rawg.models.game_platforms_inner import GamePlatformsInner
