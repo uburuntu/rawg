@@ -2,6 +2,9 @@
 
 All URIs are relative to *https://api.rawg.io/api*
 
+Set the `RAWG_API_KEY` environment variable to your [RAWG API key](https://rawg.io/apidocs)
+before running these examples.
+
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**stores_list**](StoresApi.md#stores_list) | **GET** /stores | Get a list of video game storefronts.
@@ -16,32 +19,22 @@ Get a list of video game storefronts.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.StoresApi(api_client)
-    ordering = 'ordering_example' # str | Which field to use when ordering the results. (optional)
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.StoresApi(client)
+        page = await api.stores_list(page_size=5)
+        for store in page.results:
+            print(store.id, store.name)
 
-    try:
-        # Get a list of video game storefronts.
-        api_response = api_instance.stores_list(ordering=ordering, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling StoresApi->stores_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -58,7 +51,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -77,33 +70,26 @@ No authorization required
 
 Get details of the store.
 
+Use an ID from [stores_list](#stores_list).
+
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.StoresApi(api_client)
-    id = 56 # int | A unique integer value identifying this Store.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.StoresApi(client)
+        store = await api.stores_read(id=1)
+        print(store.name, store.games_count)
 
-    try:
-        # Get details of the store.
-        api_response = api_instance.stores_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling StoresApi->stores_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -118,7 +104,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 

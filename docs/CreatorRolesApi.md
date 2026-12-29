@@ -2,6 +2,9 @@
 
 All URIs are relative to *https://api.rawg.io/api*
 
+Set the `RAWG_API_KEY` environment variable to your [RAWG API key](https://rawg.io/apidocs)
+before running these examples.
+
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**creator_roles_list**](CreatorRolesApi.md#creator_roles_list) | **GET** /creator-roles | Get a list of creator positions (jobs).
@@ -15,31 +18,22 @@ Get a list of creator positions (jobs).
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.CreatorRolesApi(api_client)
-    page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.CreatorRolesApi(client)
+        page = await api.creator_roles_list(page_size=5)
+        for role in page.results:
+            print(role.id, role.name)
 
-    try:
-        # Get a list of creator positions (jobs).
-        api_response = api_instance.creator_roles_list(page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling CreatorRolesApi->creator_roles_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -55,7 +49,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 

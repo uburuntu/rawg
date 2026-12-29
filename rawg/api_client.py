@@ -155,6 +155,8 @@ class ApiClient(object):
             query_params = self.sanitize_for_serialization(query_params)
             query_params = self.parameters_to_tuples(query_params,
                                                      collection_formats)
+        else:
+            query_params = []
 
         # post parameters
         if post_params or files:
@@ -188,8 +190,9 @@ class ApiClient(object):
                 _preload_content=_preload_content,
                 _request_timeout=_request_timeout)
         except ApiException as e:
-            e.body = e.body.decode('utf-8') if six.PY3 else e.body
-            raise e
+            if isinstance(e.body, bytes):
+                e.body = e.body.decode('utf-8', errors='replace')
+            raise
 
         self.last_response = response_data
 
@@ -555,13 +558,11 @@ class ApiClient(object):
         :param request_auth: if set, the provided settings will
                              override the token in the configuration.
         """
-        if 'key' not in self.configuration.api_key:
-            raise ApiException(
-                'You must provide API key in Configuration: '
-                'rawg.ApiClient(rawg.Configuration(api_key={"key": "YOUR_API_KEY"}))'
-            )
+        key = self.configuration.api_key.get('key')
+        if not isinstance(key, str) or not key.strip():
+            raise ApiException(status=0, reason='You must provide a non-empty RAWG API key')
 
-        queries.append(('key', self.configuration.api_key['key']))
+        queries.append(('key', key))
 
         if not auth_settings:
             return
@@ -683,6 +684,15 @@ class ApiClient(object):
         :param klass: class literal.
         :return: model object.
         """
+        # RAWG still documents several paginated game routes as single
+        # objects. Keep accepting the original shape when it really is one.
+        if hasattr(klass, 'item_type'):
+            if isinstance(data, dict) and 'id' in data and 'results' not in data:
+                return self.__deserialize(data, klass.item_type)
+            if (not isinstance(data, dict) or not isinstance(data.get('results'), list)
+                    or data.get('count') is None):
+                raise ApiValueError('Expected a RAWG page with count and results')
+
         has_discriminator = False
         if (hasattr(klass, 'get_real_child_model')
                 and klass.discriminator_value_class_map):
@@ -701,6 +711,13 @@ class ApiClient(object):
                     kwargs[attr] = self.__deserialize(value, attr_type)
 
         instance = klass(**kwargs)
+        # Preserve undocumented fields without assigning server-controlled
+        # attribute names or changing the generated models' to_dict() format.
+        if isinstance(data, dict):
+            known = set(klass.attribute_map.values())
+            instance.additional_properties = {
+                key: value for key, value in data.items() if key not in known
+            }
 
         if has_discriminator:
             klass_name = instance.get_real_child_model(data)

@@ -1,0 +1,36 @@
+name: Check live RAWG API
+
+on:
+  workflow_dispatch:
+    inputs:
+      all_routes:
+        description: Check all 30 routes, including plan-dependent endpoints
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install .
+      - name: Test installed client against RAWG
+        env:
+          RAWG_API_KEY: ${{ secrets.RAWG_API_KEY }}
+          ALL_ROUTES: ${{ inputs.all_routes }}
+        run: |
+          if [[ "$ALL_ROUTES" == true ]]; then
+            python scripts/check_live.py --all
+          else
+            python scripts/check_live.py
+          fi

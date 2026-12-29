@@ -17,9 +17,11 @@ import re
 import ssl
 
 import aiohttp
+from multidict import CIMultiDict, CIMultiDictProxy
 # python 2 and python 3 compatibility library
 from six.moves.urllib.parse import urlencode
 
+from rawg._credentials import clean_body, redact, without_key
 from rawg.exceptions import ApiException, ApiValueError
 
 logger = logging.getLogger(__name__)
@@ -27,19 +29,23 @@ logger = logging.getLogger(__name__)
 
 class RESTResponse(io.IOBase):
 
-    def __init__(self, resp, data):
-        self.aiohttp_response = resp
+    def __init__(self, resp, data, key=None):
+        # The original aiohttp response retains the request URL, including the key.
         self.status = resp.status
-        self.reason = resp.reason
-        self.data = data
+        self.reason = redact(resp.reason, key)
+        self.data = clean_body(data, key, error=not 200 <= self.status <= 299)
+        self.headers = CIMultiDictProxy(CIMultiDict(
+            (name, redact(without_key(value) if name.lower() == 'location' else value, key))
+            for name, value in resp.headers.items()
+        ))
 
     def getheaders(self):
         """Returns a CIMultiDictProxy of the response headers."""
-        return self.aiohttp_response.headers
+        return self.headers
 
     def getheader(self, name, default=None):
         """Returns a given response header."""
-        return self.aiohttp_response.headers.get(name, default)
+        return self.headers.get(name, default)
 
 
 class RESTClientObject(object):
@@ -90,8 +96,8 @@ class RESTClientObject(object):
         :param post_params: request post parameters,
                             `application/x-www-form-urlencoded`
                             and `multipart/form-data`
-        :param _preload_content: this is a non-applicable field for
-                                 the AiohttpClient.
+        :param _preload_content: False returns the original aiohttp response,
+                                 including the request URL and any credentials.
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -164,19 +170,27 @@ class RESTClientObject(object):
                          declared content type."""
                 raise ApiException(status=0, reason=msg)
 
-        r = await self.pool_manager.request(**args)
-        if _preload_content:
+        key = dict(query_params or ()).get('key')
+        try:
+            response = await self.pool_manager.request(**args)
+            if not _preload_content:
+                return response
+            data = await response.read()
+        except aiohttp.ClientError as exc:
+            # Some aiohttp exceptions include the full request URL in str/repr.
+            if not _preload_content or not key:
+                raise
+            details = '{} {!r}'.format(exc, exc)
+            if redact(details, key) == details:
+                raise
+            raise ApiException(status=getattr(exc, 'status', 0),
+                               reason=type(exc).__name__) from None
 
-            data = await r.read()
-            r = RESTResponse(r, data)
-
-            # log response body
-            logger.debug("response body: %s", r.data)
-
-            if not 200 <= r.status <= 299:
-                raise ApiException(http_resp=r)
-
-        return r
+        result = RESTResponse(response, data, key)
+        logger.debug("RAWG response status: %s", result.status)
+        if not 200 <= result.status <= 299:
+            raise ApiException(http_resp=result)
+        return result
 
     async def GET(self, url, headers=None, query_params=None,
                   _preload_content=True, _request_timeout=None):

@@ -2,6 +2,9 @@
 
 All URIs are relative to *https://api.rawg.io/api*
 
+Set the `RAWG_API_KEY` environment variable to your [RAWG API key](https://rawg.io/apidocs)
+before running these examples.
+
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**creators_list**](CreatorsApi.md#creators_list) | **GET** /creators | Get a list of game creators.
@@ -16,31 +19,22 @@ Get a list of game creators.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.CreatorsApi(api_client)
-    page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.CreatorsApi(client)
+        page = await api.creators_list(page_size=5)
+        for creator in page.results:
+            print(creator.id, creator.name)
 
-    try:
-        # Get a list of game creators.
-        api_response = api_instance.creators_list(page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling CreatorsApi->creators_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -56,7 +50,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -75,40 +69,33 @@ No authorization required
 
 Get details of the creator.
 
+Use an ID from [creators_list](#creators_list).
+
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.CreatorsApi(api_client)
-    id = 'id_example' # str | 
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.CreatorsApi(client)
+        creator = await api.creators_read(id='78')
+        print(creator.name, creator.games_count)
 
-    try:
-        # Get details of the creator.
-        api_response = api_instance.creators_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling CreatorsApi->creators_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **id** | **str**|  | 
+ **id** | **str** | Creator ID. |
 
 ### Return type
 
@@ -116,7 +103,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 

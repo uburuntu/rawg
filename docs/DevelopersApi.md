@@ -2,6 +2,9 @@
 
 All URIs are relative to *https://api.rawg.io/api*
 
+Set the `RAWG_API_KEY` environment variable to your [RAWG API key](https://rawg.io/apidocs)
+before running these examples.
+
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**developers_list**](DevelopersApi.md#developers_list) | **GET** /developers | Get a list of game developers.
@@ -9,38 +12,30 @@ Method | HTTP request | Description
 
 
 # **developers_list**
-> DevelopersList200Response developers_list(page=page, page_size=page_size)
+> DevelopersList200Response developers_list(page=page, page_size=page_size, search=search)
 
-Get a list of game developers.
+List developers or search by name, as in the [RAWG examples](https://rawg.io/apidocs).
+Use the ID of the developer you want for [developers_read](#developers_read).
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.DevelopersApi(api_client)
-    page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def search(name):
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.DevelopersApi(client)
+        page = await api.developers_list(search=name, page_size=5)
+        for developer in page.results:
+            print(developer.id, developer.name)
 
-    try:
-        # Get a list of game developers.
-        api_response = api_instance.developers_list(page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling DevelopersApi->developers_list: %s\n" % e)
+
+asyncio.run(search('Annapurna Interactive'))
 ```
 
 ### Parameters
@@ -48,7 +43,8 @@ page_size = 56 # int | Number of results to return per page. (optional)
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **page** | **int**| A page number within the paginated result set. | [optional] 
- **page_size** | **int**| Number of results to return per page. | [optional] 
+ **page_size** | **int**| Number of results to return per page. | [optional]
+ **search** | **str**| Developer name to search for. | [optional]
 
 ### Return type
 
@@ -56,7 +52,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+Pass a [RAWG API key](https://rawg.io/apidocs) in the client configuration.
 
 ### HTTP request headers
 
@@ -73,35 +69,26 @@ No authorization required
 # **developers_read**
 > DeveloperSingle developers_read(id)
 
-Get details of the developer.
+Look up a developer by ID. Replace `15` with an ID from [developers_list](#developers_list).
 
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.DevelopersApi(api_client)
-    id = 56 # int | A unique integer value identifying this Developer.
+async def details(developer_id):
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.DevelopersApi(client)
+        developer = await api.developers_read(id=developer_id)
+        print(developer.name, developer.games_count)
 
-    try:
-        # Get details of the developer.
-        api_response = api_instance.developers_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling DevelopersApi->developers_read: %s\n" % e)
+
+asyncio.run(details(15))
 ```
 
 ### Parameters
@@ -116,7 +103,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+Pass a [RAWG API key](https://rawg.io/apidocs) in the client configuration.
 
 ### HTTP request headers
 

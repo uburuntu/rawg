@@ -2,6 +2,9 @@
 
 All URIs are relative to *https://api.rawg.io/api*
 
+Set the `RAWG_API_KEY` environment variable to your [RAWG API key](https://rawg.io/apidocs)
+before running these examples.
+
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**platforms_list**](PlatformsApi.md#platforms_list) | **GET** /platforms | Get a list of video game platforms.
@@ -17,32 +20,22 @@ Get a list of video game platforms.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.PlatformsApi(api_client)
-    ordering = 'ordering_example' # str | Which field to use when ordering the results. (optional)
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.PlatformsApi(client)
+        page = await api.platforms_list(page_size=5)
+        for platform in page.results:
+            print(platform.id, platform.name)
 
-    try:
-        # Get a list of video game platforms.
-        api_response = api_instance.platforms_list(ordering=ordering, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling PlatformsApi->platforms_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -59,7 +52,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -83,32 +76,22 @@ For instance, for PS2 and PS4 the “parent platform” is PlayStation.
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.PlatformsApi(api_client)
-    ordering = 'ordering_example' # str | Which field to use when ordering the results. (optional)
-page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.PlatformsApi(client)
+        page = await api.platforms_lists_parents_list(page_size=5)
+        for parent in page.results:
+            print(parent.id, parent.name)
 
-    try:
-        # Get a list of parent platforms.
-        api_response = api_instance.platforms_lists_parents_list(ordering=ordering, page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling PlatformsApi->platforms_lists_parents_list: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -125,7 +108,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
@@ -144,33 +127,26 @@ No authorization required
 
 Get details of the platform.
 
+Use an ID from [platforms_list](#platforms_list).
+
 ### Example
 
 ```python
-from __future__ import print_function
-import time
+import asyncio
+import os
+
 import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
 
 
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.PlatformsApi(api_client)
-    id = 56 # int | A unique integer value identifying this Platform.
+async def main():
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.PlatformsApi(client)
+        platform = await api.platforms_read(id=4)
+        print(platform.name, platform.games_count)
 
-    try:
-        # Get details of the platform.
-        api_response = api_instance.platforms_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling PlatformsApi->platforms_read: %s\n" % e)
+
+asyncio.run(main())
 ```
 
 ### Parameters
@@ -185,7 +161,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+The client sends your [RAWG API key](https://rawg.io/apidocs) in the `key` query parameter on every request.
 
 ### HTTP request headers
 
