@@ -32,6 +32,7 @@ from rawg.models.game_platforms_inner import GamePlatformsInner
 from rawg.models.game_platforms_inner_platform import GamePlatformsInnerPlatform
 from rawg.models.game_platforms_inner_requirements import GamePlatformsInnerRequirements
 from rawg.models.game_single import GameSingle
+from rawg.models.game_store import GameStore
 from rawg.models.game_store_full import GameStoreFull
 from rawg.models.games_development_team_list200_response import GamesDevelopmentTeamList200Response
 from rawg.models.games_list200_response import GamesList200Response

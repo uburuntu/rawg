@@ -1,92 +1,116 @@
 # rawg
 
 [![PyPI](https://img.shields.io/pypi/v/rawg.svg)](https://pypi.org/project/rawg/)
+[![Python CI](https://github.com/uburuntu/rawg/actions/workflows/ci.yml/badge.svg)](https://github.com/uburuntu/rawg/actions/workflows/ci.yml)
 
-An async Python client for the [RAWG video games database](https://rawg.io/).
-Search for games by title, look up details and explore the
-[API endpoints](#documentation-for-api-endpoints).
+Search the [RAWG video games database](https://rawg.io/), look up release dates,
+browse achievements and find storefronts from Python. One async client shares a
+connection pool across [all 30 endpoints](https://github.com/uburuntu/rawg#documentation-for-api-endpoints).
 
 ## Getting started
-
-Install the client and get a [RAWG API key](https://rawg.io/apidocs).
-Set the `RAWG_API_KEY` environment variable before running the examples.
-They use `asyncio.run`, available in Python 3.7 and later.
 
 ```sh
 python -m pip install rawg
 ```
 
-### Find a game by title
+Get a [RAWG API key](https://rawg.io/apidocs) and set `RAWG_API_KEY` in your
+environment. You can also pass a key directly with `rawg.AsyncClient(api_key=...)`.
+The examples use `asyncio.run` (Python 3.7+).
 
-A display title like `COCOON` can return a 404 when passed directly to
-`games_read`. Use `games_list(search=...)` to find matches first. Games can
-share a title, so check the release date and copy the ID or slug you want.
+### Search by title and look up a game
 
 ```python
 import asyncio
-import os
 
 import rawg
 
 
-async def search(title):
-    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
-    async with rawg.ApiClient(config) as client:
-        api = rawg.GamesApi(client)
-        page = await api.games_list(search=title)
-        if not page.results:
-            print('No matches')
-        for game in page.results:
-            print(game.name, game.released, game.id, game.slug)
+async def main():
+    async with rawg.AsyncClient() as client:
+        page = await client.search("COCOON", page_size=5)
+        for match in page.results:
+            print(match.name, match.released, match.id, match.slug)
+
+        game = await client.game("portal-2")
+        print(game.name, game.rating, game.website)
+        print([genre.name for genre in game.genres or []])
 
 
-asyncio.run(search('COCOON'))
+asyncio.run(main())
 ```
 
-### Get details by ID or slug
+Several games can share a title. Passing a display name such as `COCOON`
+to a detail endpoint can produce a 404. Check the search results and pass
+the numeric ID or URL slug of the game you want to `client.game()`.
+For concurrent lookups, see [examples/games_api.py](https://github.com/uburuntu/rawg/blob/master/examples/games_api.py).
 
-A slug is the last part of a game's URL. For example, the slug for
-[Grand Theft Auto V](https://rawg.io/games/grand-theft-auto-v) is
-`grand-theft-auto-v`. Replace it with the slug or numeric ID from your search.
+### Browse more than one page
 
 ```python
 import asyncio
-import os
 
 import rawg
 
 
-async def details(game_id):
-    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
-    async with rawg.ApiClient(config) as client:
-        api = rawg.GamesApi(client)
-        game = await api.games_read(id=game_id)
-        print(game.name, game.released, game.rating, game.website)
+async def main():
+    async with rawg.AsyncClient(timeout=15) as client:
+        async for game in client.iter_games(genres=["puzzle", "adventure"],
+                                            ordering="-rating", limit=25, page_size=10):
+            print(game.name, game.released)
 
 
-asyncio.run(details('grand-theft-auto-v'))
+asyncio.run(main())
 ```
 
-See [examples/games_api.py](https://github.com/uburuntu/rawg/blob/master/examples/games_api.py)
-for concurrent lookups.
+`iter_games()` starts at page one and stops at the end of the results or
+the given limit (default 20). It fetches pages on demand. Breaking out of
+the loop early saves requests. Supply a title as the first argument to search
+across pages. Both methods accept [games_list filters](https://github.com/uburuntu/rawg/blob/master/docs/GamesApi.md#games_list)
+and convert lists and tuples to comma-separated values.
+
+### Existing code and other endpoints
+
+`Configuration`, `ApiClient` and the endpoint classes still work. Each group
+is also available on `AsyncClient` as `games`, `developers`, `creators`,
+`creator_roles`, `genres`, `platforms`, `publishers`, `stores` or `tags`.
+
+```python
+import asyncio
+
+import rawg
+
+
+async def main():
+    async with rawg.AsyncClient() as client:
+        studios = await client.developers.developers_list(search="Electronic Arts")
+        print([studio.name for studio in studios.results])
+        awards = await client.games.games_achievements_read(id="portal-2", page_size=3)
+        for award in awards.results:
+            print(award.name, award.percent)
+
+
+asyncio.run(main())
+```
 
 ## Working with responses
 
-Use `page` and `page_size` to fetch another page. The achievements, movie and
-Reddit endpoints return pages. Use `page.results` for the typed items and
-`page.count` for the total. A legacy response containing one item still
-decodes to the corresponding item model. See the [game examples](docs/GamesApi.md)
-and [developer search](docs/DevelopersApi.md).
-
-The server returns fields outside its published schema. Deserialized models
-retain these in `additional_properties`, for example
-`game.additional_properties.get("description_raw")`. The generated `to_dict()`
-and `repr()` still use the declared fields only.
-
-RAWG can echo your API key in pagination links. The client strips the key
-from preloaded pagination links. With `_preload_content=False` you receive
-the original aiohttp response, including its request URL. Keep raw URLs and
-bodies out of logs and public bug reports.
+- Games expose `genres`, `tags`, `parent_platforms`, `stores` and `reviews_count`.
+  Results can include `short_screenshots`. Details also expose `developers`,
+  `publishers` and plain text in `description_raw`. Fields that RAWG omits are
+  `None`. A storefront's name is available as `listing.store.name`.
+- Achievements, trailers and Reddit posts now decode as typed pages. Pass
+  `page` and `page_size` for a specific page. Use `page.results` for its items
+  and `page.count` for the total. A legacy single-item response still decodes
+  to the corresponding item model.
+- Fields absent from the model are kept in `additional_properties` on decoded
+  objects. `to_dict()` and `repr()` include only declared fields.
+- Catch `rawg.ApiException` for HTTP failures and check `exc.status`. The
+  default request timeout for `AsyncClient` is 30 seconds. Endpoint methods
+  accept `_request_timeout` as seconds or a pair of connect and read timeouts.
+- RAWG can echo API keys in pagination links. The client strips keys from
+  preloaded pagination links and does not follow redirects. With
+  `_preload_content=False` you receive the original aiohttp response, including
+  its request URL. Keep raw URLs and bodies out of logs and public bug reports.
 
 ## Development
 
@@ -121,23 +145,9 @@ receives the key. The workflow never runs on pull requests.
 The client originated from [OpenAPI Generator](https://openapi-generator.tech)
 in November 2022. The current [RAWG schema](https://api.rawg.io/docs/) omits
 API key handling, developer search and some paginated responses.
-`generate.sh` replaces `rawg/` and `docs/`. If regenerating, use a disposable
-checkout and port the hand-written adjustments and async examples before
-running the tests.
-
-## Other libraries
-
-**R**: rabiibouhestine/[Rawg](https://github.com/rabiibouhestine/Rawg)
-
-**Python**: laundmo/[rawgpy](https://pypi.org/project/rawgpy)
-
-**Node.js**: orels1/[rawger](https://github.com/orels1/rawger)
-
-## Contact
-
-[![](https://img.shields.io/badge/Telegram-@rm__bk-blue.svg?logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAEbklEQVQ4y62US2xUdRjFf%2F%2F%2FfUynnXaGKW15FHnVKm8SRCFB3ZhYRVQSISHKBhKjK2JiTIyuXJC40oUrY%2BJGTZSABomiC0kUFYEIFRWrQi1tmXb6mE7be%2BfOvf%2F7%2F1z0Ydh71t93vpPz5RxlUoujFSOB4dxQQGKFUs2AFRIr9%2FRVzdO%2FVZNVvqPsjqL31%2BYl3icNjh4dDAyNrsPzm%2FL4riZOhRbfwWUeAohAe9ZhrG6af6mYF27X0gPVRHZ6jsYquDxpGAjSJ7rz3om2jHqv2VOLuwtQCwpHA8NvExEXx6JnTg6Eb0%2FU7UpPK3Kewp3bI05hOrEIkHPV1aPduRePbStesAKhseQ8B63V3HRHk8t3o9HLx3unTlRju7KjQVPwFM68chHwNLRlNB0NmtlEtr%2FZO%2FXjlwNBj1aKxM4rjJKUjKv5ZijY2%2FPF8JmuvE%2Fe%2B29gAVqBo6CeCkOBoT3rkFgo14y8%2B%2FCy9bs6sv2rci66HCZcG69lX%2Fq%2B%2FEGrr2lxFbERxAoiggY0Qjk0XB6NGJpN2NORZU3Oo8lRiBX14Z%2FVjypROnc46zqcvRUe7avEhVVNLnVjAcHVEBnL9cmIa%2BMRSzzNqzuWcvrxTk49tpINBZ8%2FKnW6WjzOl2q7LowEewDci6Nh57nh4Lmcq0itRaMYDQ3DMwltjR777sqxv6uFA13Nd1jQOx6R1aAEYmO5Ol5%2FFjjvfnZz5sDgdPJAq68RC4OzCe1ZhyP3t3Ho7jwbij4ApUrITJKybmmOSpRyqxpT8B2SVCj6Dr3j9e0A7ve3wy6FwtOKG1N1jm1v5Y3d7YtKarHhymCVfKPHpuUtAFwZrzMwk7A%2B72OskPcUlZopzHnoaJOKYK2lkHG4NBJy%2FKcxfh2LCGoxlwerrCg0LJIB9FfrRIkFmXtcnFpEJAXQPaubfnQgmK6nFD3FlXLEa%2BdK7Pn4Jt%2FerLCxNcua1qY7%2FLtYqqERsIISYSwwrGh0RwD00c3Fk1taM1%2BVZhJiKyzJaDYub6CaCH8HQjBW4cyv5TsIf5%2BIaHQUqVhEhGpk6Mr75wF0aTZJugv%2Bu1YEY4XUWlIrNHmKn8s1zo7E7Ds1yJMn%2BxcJ%2ByYjChmNFZiqGVobHJ5Y1%2Fw%2BgDsaGnrWNn91qRRe%2BLp%2Feld3a5bEWFY0aM4N1zg9AJ3LGvm8b4pHT9xkdYsHVshqhSPC7Yk6h7YW3%2BlZ2zwAoH4ph6xo9vhhKOg8cmbgulEq197kYUWI5%2BPna%2FAcRX81JjLChmIGC%2FSVa%2BzszPV9un%2FNFoRkZbOHrqfCWJiitRp6ZH1%2Bj68YuTFVJ04FX4GrhNQKUWLpzHl0F3wmaoYbkxH3Lm24%2Bvru9gcLvpPUzHz0FoI%2FW7fE1vYe3lK8b%2B%2FalhNBnFIOEyZDgxXBpEJ5NqE0m5BxVPpQZ%2B6tV3a17xAYGw0NC621WLBKwXQ9pcV3hw9vzh3M%2BWr74ExyMDGy7XaQLHM1srUt2681l5%2Fqyn9shH8mohTf0TgK0vmWVSLC%2F4l%2FAXWxRtaDbtHIAAAAAElFTkSuQmCC)](https://t.me/rm_bk)
-
----
+Run `./generate.sh` to build a separate reference tree with the OpenAPI
+Generator CLI. Review its diff and port changes selectively. The working
+client, docs and tests are left in place.
 
 ## RAWG API reference
 
@@ -199,6 +209,7 @@ Class | Method | HTTP request | Description
  - [GamePlatformsInnerPlatform](docs/GamePlatformsInnerPlatform.md)
  - [GamePlatformsInnerRequirements](docs/GamePlatformsInnerRequirements.md)
  - [GameSingle](docs/GameSingle.md)
+ - [GameStore](docs/GameStore.md)
  - [GameStoreFull](docs/GameStoreFull.md)
  - [GamesDevelopmentTeamList200Response](docs/GamesDevelopmentTeamList200Response.md)
  - [GamesList200Response](docs/GamesList200Response.md)

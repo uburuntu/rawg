@@ -12,10 +12,10 @@
 
 from __future__ import absolute_import
 
+import base64
 import copy
 import logging
 import sys
-import urllib3
 
 import six
 from six.moves import http_client as httplib
@@ -356,9 +356,8 @@ class Configuration(object):
         password = ""
         if self.password is not None:
             password = self.password
-        return urllib3.util.make_headers(
-            basic_auth=username + ':' + password
-        ).get('authorization')
+        credentials = (username + ':' + password).encode('latin-1')
+        return 'Basic ' + base64.b64encode(credentials).decode('ascii')
 
     def auth_settings(self):
         """Gets Auth Settings dict for api client.
@@ -377,7 +376,7 @@ class Configuration(object):
                "OS: {env}\n"\
                "Python Version: {pyversion}\n"\
                "Version of the API: v1.0\n"\
-               "SDK Package Version: 1.2.1".\
+               "SDK Package Version: 1.3.0".\
                format(env=sys.platform, pyversion=sys.version)
 
     def get_host_settings(self):

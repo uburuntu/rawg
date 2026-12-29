@@ -43,23 +43,31 @@ def check_result(client, value, key):
 
 
 async def run(key, all_routes):
-    config = rawg.Configuration(api_key={'key': key})
-    require(config.host == 'https://api.rawg.io/api', 'unexpected API host')
-    async with rawg.ApiClient(config) as client:
+    async with rawg.AsyncClient(key, timeout=20) as client:
+        require(client.configuration.host == 'https://api.rawg.io/api', 'unexpected API host')
+        passed = []
+        restricted = []
+
         async def call(method, **kwargs):
             await asyncio.sleep(0.4)
-            value = await method(_request_timeout=20, **kwargs)
+            value = await method(**kwargs)
             check_result(client, value, key)
+            passed.append(method.__name__)
             print('OK', method.__name__)
             return value
 
-        games = rawg.GamesApi(client)
-        hits = await call(games.games_list, search='Portal 2', page_size=2)
+        games = client.games
+        hits = await call(client.search, title='Portal 2', page_size=2)
         require(hits.results and hits.results[0].slug == 'portal-2', 'expected game not found')
         target = hits.results[0]
-        by_id = await call(games.games_read, id=target.id)
+        by_id = await call(client.game, id_or_slug=target.id)
         by_slug = await call(games.games_read, id=target.slug)
         require(by_id.id == by_slug.id == target.id, 'ID and slug resolve to different games')
+
+        require(isinstance(target.genres[0], rawg.Genre) and isinstance(target.tags[0], rawg.Tag),
+                'search metadata missing')
+        require(by_id.description_raw and isinstance(by_id.developers[0], rawg.Developer)
+                and isinstance(by_id.stores[0].store, rawg.Store), 'game details missing')
 
         for read, slug in [
             (games.games_achievements_read, target.slug),
@@ -69,12 +77,12 @@ async def run(key, all_routes):
             page = await call(read, id=slug, page=2, page_size=2)
             require(len(page.results) == 2 and page.previous, 'page two unavailable')
 
-        developers = rawg.DevelopersApi(client)
+        developers = client.developers
         matches = await call(developers.developers_list, search='Electronic Arts', page_size=1)
         require(matches.results and matches.results[0].name == 'Electronic Arts',
                 'developer search mismatch')
         if not all_routes:
-            return
+            return passed, restricted
 
         for listing in (games.games_additions_list, games.games_development_team_list,
                         games.games_game_series_list, games.games_parent_games_list,
@@ -102,7 +110,9 @@ async def run(key, all_routes):
             except rawg.ApiException as exc:
                 if exc.status not in (401, 403):
                     raise
+                restricted.append('{} (HTTP {})'.format(read.__name__, exc.status))
                 print('RESTRICTED', read.__name__, 'HTTP', exc.status)
+        return passed, restricted
 
 
 def main():
@@ -114,7 +124,14 @@ def main():
         sys.exit('Set RAWG_API_KEY before running the live checks.')
     logging.disable(logging.CRITICAL)
     try:
-        asyncio.run(run(key, args.all))
+        passed, restricted = asyncio.run(run(key, args.all))
+        summary = '{} requests passed, {} restricted.'.format(len(passed), len(restricted))
+        if restricted:
+            summary += '\n\n' + '\n'.join('- ' + entry for entry in restricted)
+        print(summary)
+        if os.environ.get('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as out:
+                print('### RAWG live checks\n\n' + summary, file=out)
     except ContractError as exc:
         sys.exit('Response check failed. ' + str(exc))
     except rawg.ApiException as exc:

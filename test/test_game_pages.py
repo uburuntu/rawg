@@ -57,12 +57,12 @@ class TestGamePages(ApiTestCase):
                 await self.api.games_achievements_read(id=1)
 
     async def test_unknown_fields_stay_separate_from_methods_and_declared_properties(self):
-        extra = {'description_raw': 'text', 'to_dict': 'collision', 'genres': [{'id': 1}]}
+        extra = {'future_summary': 'text', 'to_dict': 'collision', 'future_genres': [{'id': 1}]}
         self.respond_with({'id': 42, 'name': 'title', **extra})
         game = await self.api.games_read(id=42)
         self.assertEqual(game.additional_properties, extra)
         self.assertEqual(game.to_dict()['name'], 'title')
-        self.assertNotIn('description_raw', game.to_dict())
-        self.respond_with({'count': 1, 'results': [{'id': 42, 'tags': [{'id': 2}]}]})
+        self.assertNotIn('future_summary', game.to_dict())
+        self.respond_with({'count': 1, 'results': [{'id': 42, 'future_tags': [{'id': 2}]}]})
         page = await self.api.games_list()
-        self.assertEqual(page.results[0].additional_properties['tags'], [{'id': 2}])
+        self.assertEqual(page.results[0].additional_properties['future_tags'], [{'id': 2}])

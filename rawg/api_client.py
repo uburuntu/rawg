@@ -10,7 +10,6 @@
 
 from __future__ import absolute_import
 
-import atexit
 import datetime
 from dateutil.parser import parse
 import json
@@ -48,6 +47,7 @@ class ApiClient(object):
         the API.
     :param cookie: a cookie to include in the header when making calls
         to the API
+    :param timeout: Default request timeout, overridden by _request_timeout.
     :param pool_threads: The number of threads to use for async requests
         to the API. More threads means more concurrent API requests.
     """
@@ -66,11 +66,12 @@ class ApiClient(object):
     _pool = None
 
     def __init__(self, configuration=None, header_name=None, header_value=None,
-                 cookie=None, pool_threads=1):
+                 cookie=None, pool_threads=1, *, timeout=None):
         if configuration is None:
             configuration = Configuration.get_default_copy()
         self.configuration = configuration
         self.pool_threads = pool_threads
+        self.timeout = timeout
 
         self.rest_client = rest.RESTClientObject(configuration)
         self.default_headers = {}
@@ -93,8 +94,6 @@ class ApiClient(object):
             self._pool.close()
             self._pool.join()
             self._pool = None
-            if hasattr(atexit, 'unregister'):
-                atexit.unregister(self.close)
 
     @property
     def pool(self):
@@ -102,7 +101,6 @@ class ApiClient(object):
          avoids instantiating unused threadpool for blocking clients.
         """
         if self._pool is None:
-            atexit.register(self.close)
             self._pool = ThreadPool(self.pool_threads)
         return self._pool
 
@@ -127,6 +125,8 @@ class ApiClient(object):
             _request_auth=None):
 
         config = self.configuration
+        if _request_timeout is None:
+            _request_timeout = self.timeout
 
         # header parameters
         header_params = header_params or {}
@@ -209,7 +209,10 @@ class ApiClient(object):
             if content_type is not None:
                 match = re.search(r"charset=([a-zA-Z\-\d]+)[\s\;]?", content_type)
             encoding = match.group(1) if match else "utf-8"
-            response_data.data = response_data.data.decode(encoding)
+            try:
+                response_data.data = response_data.data.decode(encoding)
+            except (LookupError, UnicodeError):
+                raise ApiValueError('Could not decode the RAWG response') from None
 
         # deserialize response data
 
@@ -284,8 +287,13 @@ class ApiClient(object):
         try:
             data = json.loads(response.data)
         except ValueError:
+            if response_type not in ('str', 'bytes', 'object'):
+                raise ApiValueError('RAWG returned invalid JSON') from None
             data = response.data
 
+        if isinstance(response_type, str) and hasattr(rawg.models, response_type):
+            if not isinstance(data, dict):
+                raise ApiValueError('Expected a RAWG object for {}'.format(response_type))
         return self.__deserialize(data, response_type)
 
     def __deserialize(self, data, klass):
@@ -692,6 +700,10 @@ class ApiClient(object):
             if (not isinstance(data, dict) or not isinstance(data.get('results'), list)
                     or data.get('count') is None):
                 raise ApiValueError('Expected a RAWG page with count and results')
+
+        if 'results' in klass.openapi_types and (
+                not isinstance(data, dict) or not isinstance(data.get('results'), list)):
+            raise ApiValueError('Expected a RAWG page with a list of results')
 
         has_discriminator = False
         if (hasattr(klass, 'get_real_child_model')

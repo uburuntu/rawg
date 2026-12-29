@@ -53,7 +53,7 @@ jobs:
 
           import rawg
 
-          assert rawg.GamesApi and rawg.ApiClient
+          assert rawg.GamesApi and rawg.ApiClient and rawg.AsyncClient
           assert rawg.__version__ == version("rawg")
           if os.environ["GITHUB_REF_TYPE"] == "tag":
               assert os.environ["GITHUB_REF_NAME"] == "v" + rawg.__version__
