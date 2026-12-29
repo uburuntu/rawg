@@ -10,8 +10,13 @@
 3. Publish a stable GitHub release with the tag `vX.Y.Z` at the tested commit.
    The release workflow reruns the tests, builds both packages and checks
    the tag against the installed wheel before uploading to PyPI.
-4. Check the release files on PyPI. Use the release run's `distributions`
-   artifact if attaching matching files to the GitHub release.
+4. Check the release files on PyPI and GitHub. After a successful release
+   run, GitHub attaches the same two tested distributions to the release.
+
+To recover missing GitHub assets independently of PyPI, run **Attach
+distributions to GitHub release** on `master` with the numeric run ID of the
+original release workflow. This requires successful verification jobs, checks
+the release tag and never overwrites an existing asset.
 
 If authentication fails before either file is uploaded, correct the publisher
 configuration and rerun the failed job. A manual run must target the release
