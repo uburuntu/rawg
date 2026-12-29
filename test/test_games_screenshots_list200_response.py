@@ -40,14 +40,14 @@ class TestGamesScreenshotsList200Response(unittest.TestCase):
                 next = '', 
                 previous = '', 
                 results = [
-                    {image=@image.jpg, hidden=false}
+                    rawg.ScreenShot(image='image.jpg', hidden=False)
                     ]
             )
         else :
             return GamesScreenshotsList200Response(
                 count = 56,
                 results = [
-                    {image=@image.jpg, hidden=false}
+                    rawg.ScreenShot(image='image.jpg', hidden=False)
                     ],
         )
 
@@ -55,6 +55,8 @@ class TestGamesScreenshotsList200Response(unittest.TestCase):
         """Test GamesScreenshotsList200Response"""
         inst_req_only = self.make_instance(include_optional=False)
         inst_req_and_optional = self.make_instance(include_optional=True)
+        self.assertIs(inst_req_only.results[0].hidden, False)
+        self.assertEqual(inst_req_and_optional.to_dict()['results'][0]['image'], 'image.jpg')
 
 if __name__ == '__main__':
     unittest.main()

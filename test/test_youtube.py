@@ -48,7 +48,7 @@ class TestYoutube(unittest.TestCase):
                 like_count = 56, 
                 dislike_count = 56, 
                 favorite_count = 56, 
-                thumbnails = rawg.models.thumbnails.Thumbnails()
+                thumbnails = {'default': {'url': 'thumbnail.jpg'}}
             )
         else :
             return Youtube(
@@ -58,6 +58,8 @@ class TestYoutube(unittest.TestCase):
         """Test Youtube"""
         inst_req_only = self.make_instance(include_optional=False)
         inst_req_and_optional = self.make_instance(include_optional=True)
+        self.assertIsNone(inst_req_only.thumbnails)
+        self.assertEqual(inst_req_and_optional.to_dict()['thumbnails']['default']['url'], 'thumbnail.jpg')
 
 if __name__ == '__main__':
     unittest.main()

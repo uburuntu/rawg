@@ -36,12 +36,12 @@ class TestGamePlatformsInner(unittest.TestCase):
         # model = rawg.models.game_platforms_inner.GamePlatformsInner()  # noqa: E501
         if include_optional :
             return GamePlatformsInner(
-                platform = rawg.models.game_platforms_inner_platform.Game_platforms_inner_platform(
+                platform = rawg.GamePlatformsInnerPlatform(
                     id = 56, 
                     slug = '', 
                     name = '', ), 
                 released_at = '', 
-                requirements = rawg.models.game_platforms_inner_requirements.Game_platforms_inner_requirements(
+                requirements = rawg.GamePlatformsInnerRequirements(
                     minimum = '', 
                     recommended = '', )
             )
@@ -53,6 +53,8 @@ class TestGamePlatformsInner(unittest.TestCase):
         """Test GamePlatformsInner"""
         inst_req_only = self.make_instance(include_optional=False)
         inst_req_and_optional = self.make_instance(include_optional=True)
+        self.assertIsNone(inst_req_only.platform)
+        self.assertEqual(inst_req_and_optional.to_dict()['platform']['id'], 56)
 
 if __name__ == '__main__':
     unittest.main()

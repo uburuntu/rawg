@@ -44,27 +44,27 @@ class TestGame(unittest.TestCase):
                 background_image = '', 
                 rating = 1.337, 
                 rating_top = 56, 
-                ratings = rawg.models.ratings.Ratings(), 
+                ratings = [{'id': 5, 'title': 'exceptional', 'count': 56}],
                 ratings_count = 56, 
                 reviews_text_count = '', 
                 added = 56, 
-                added_by_status = rawg.models.added_by_status.Added by status(), 
+                added_by_status = {'owned': 56},
                 metacritic = 56, 
                 playtime = 56, 
                 suggestions_count = 56, 
                 updated = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'), 
-                esrb_rating = rawg.models.game_esrb_rating.Game_esrb_rating(
+                esrb_rating = rawg.GameEsrbRating(
                     id = 56, 
                     slug = 'everyone', 
                     name = 'Everyone', ), 
                 platforms = [
-                    rawg.models.game_platforms_inner.Game_platforms_inner(
-                        platform = rawg.models.game_platforms_inner_platform.Game_platforms_inner_platform(
+                    rawg.GamePlatformsInner(
+                        platform = rawg.GamePlatformsInnerPlatform(
                             id = 56, 
                             slug = '', 
                             name = '', ), 
                         released_at = '', 
-                        requirements = rawg.models.game_platforms_inner_requirements.Game_platforms_inner_requirements(
+                        requirements = rawg.GamePlatformsInnerRequirements(
                             minimum = '', 
                             recommended = '', ), )
                     ]
@@ -78,6 +78,8 @@ class TestGame(unittest.TestCase):
         """Test Game"""
         inst_req_only = self.make_instance(include_optional=False)
         inst_req_and_optional = self.make_instance(include_optional=True)
+        self.assertIsNone(inst_req_only.esrb_rating)
+        self.assertEqual(inst_req_and_optional.to_dict()['esrb_rating']['slug'], 'everyone')
 
 if __name__ == '__main__':
     unittest.main()
