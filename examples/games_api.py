@@ -1,17 +1,14 @@
 import asyncio
+import os
 
 import rawg
 
 
-async def requests():
-    async with rawg.ApiClient(rawg.Configuration(api_key={'key': 'YOUR_API_KEY'})) as api_client:
-        # Create an instance of the API class
+async def show_games(slugs):
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as api_client:
         api = rawg.GamesApi(api_client)
-
-        # Making requests
-        coros = [api.games_read(id=name) for name in ['grand-theft-auto-v', 'minecraft']]
-
-        # Waiting for requests
+        coros = [api.games_read(id=slug) for slug in slugs]
         for coro in asyncio.as_completed(coros):
             game: rawg.GameSingle = await coro
             print('——————————————————————————————————————————————')
@@ -26,4 +23,4 @@ async def requests():
 
 
 if __name__ == '__main__':
-    asyncio.get_event_loop().run_until_complete(requests())
+    asyncio.run(show_games(['grand-theft-auto-v', 'minecraft']))

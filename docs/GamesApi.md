@@ -281,53 +281,12 @@ Get a list of games.
 
 ### Example
 
+Use the [async client](../README.md#find-a-game-by-title) to search by display title.
+
 ```python
-from __future__ import print_function
-import time
-import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
-
-
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
-search = 'search_example' # str | Search query. (optional)
-search_precise = True # bool | Disable fuzziness for the search query. (optional)
-search_exact = True # bool | Mark the search query as exact. (optional)
-parent_platforms = 'parent_platforms_example' # str | Filter by parent platforms, for example: `1,2,3`. (optional)
-platforms = 'platforms_example' # str | Filter by platforms, for example: `4,5`. (optional)
-stores = 'stores_example' # str | Filter by stores, for example: `5,6`. (optional)
-developers = 'developers_example' # str | Filter by developers, for example: `1612,18893` or `valve-software,feral-interactive`. (optional)
-publishers = 'publishers_example' # str | Filter by publishers, for example: `354,20987` or `electronic-arts,microsoft-studios`. (optional)
-genres = 'genres_example' # str | Filter by genres, for example: `4,51` or `action,indie`. (optional)
-tags = 'tags_example' # str | Filter by tags, for example: `31,7` or `singleplayer,multiplayer`. (optional)
-creators = 'creators_example' # str | Filter by creators, for example: `78,28` or `cris-velasco,mike-morasky`. (optional)
-dates = 'dates_example' # str | Filter by a release date, for example: `2010-01-01,2018-12-31.1960-01-01,1969-12-31`. (optional)
-updated = 'updated_example' # str | Filter by an update date, for example: `2020-12-01,2020-12-31`. (optional)
-platforms_count = 56 # int | Filter by platforms count, for example: `1`. (optional)
-metacritic = 'metacritic_example' # str | Filter by a metacritic rating, for example: `80,100`. (optional)
-exclude_collection = 56 # int | Exclude games from a particular collection, for example: `123`. (optional)
-exclude_additions = True # bool | Exclude additions. (optional)
-exclude_parents = True # bool | Exclude games which have additions. (optional)
-exclude_game_series = True # bool | Exclude games which included in a game series. (optional)
-exclude_stores = 'exclude_stores_example' # str | Exclude stores, for example: `5,6`. (optional)
-ordering = 'ordering_example' # str | Available fields: `name`, `released`, `added`, `created`, `updated`, `rating`, `metacritic`. You can reverse the sort order adding a hyphen, for example: `-released`. (optional)
-
-    try:
-        # Get a list of games.
-        api_response = api_instance.games_list(page=page, page_size=page_size, search=search, search_precise=search_precise, search_exact=search_exact, parent_platforms=parent_platforms, platforms=platforms, stores=stores, developers=developers, publishers=publishers, genres=genres, tags=tags, creators=creators, dates=dates, updated=updated, platforms_count=platforms_count, metacritic=metacritic, exclude_collection=exclude_collection, exclude_additions=exclude_additions, exclude_parents=exclude_parents, exclude_game_series=exclude_game_series, exclude_stores=exclude_stores, ordering=ordering)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_list: %s\n" % e)
+page = await api.games_list(search='COCOON')
+for game in page.results:
+    print(game.name, game.released, game.id, game.slug)
 ```
 
 ### Parameters
@@ -364,7 +323,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+Pass a [RAWG API key](https://rawg.io/apidocs) in the client configuration.
 
 ### HTTP request headers
 
@@ -509,31 +468,11 @@ Get details of the game.
 
 ### Example
 
+Pass the ID or slug from a [search result](#games_list) to the [async client](../README.md#get-details-by-id-or-slug).
+
 ```python
-from __future__ import print_function
-import time
-import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
-
-
-# Enter a context with an instance of the API client
-with rawg.ApiClient() as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.GamesApi(api_client)
-    id = 'id_example' # str | An ID or a slug identifying this Game.
-
-    try:
-        # Get details of the game.
-        api_response = api_instance.games_read(id)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling GamesApi->games_read: %s\n" % e)
+game = await api.games_read(id='grand-theft-auto-v')
+print(game.name, game.released, game.rating, game.website)
 ```
 
 ### Parameters
@@ -548,7 +487,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+Pass a [RAWG API key](https://rawg.io/apidocs) in the client configuration.
 
 ### HTTP request headers
 
