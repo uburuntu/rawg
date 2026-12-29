@@ -1,0 +1,63 @@
+name: Attach distributions to GitHub release
+
+on:
+  workflow_run:
+    workflows: [Publish rawg]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run ID of a Publish rawg release with verified distributions
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  attach:
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # No checkout. Treat the archive as data and only upload the two expected files.
+      - name: Verify release source and attach the tested wheel and sdist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
+          jq -e --arg repo "$GH_REPO" '
+            .head_repository.full_name == $repo and .event == "release" and
+            .path == ".github/workflows/pythonpublish.yml" and .status == "completed"
+          ' <<< "$run"
+          tag=$(jq -r '.head_branch' <<< "$run")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+          [[ "$sha" == "$(jq -r '.head_sha' <<< "$run")" ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" | jq -e '
+            [.jobs[] | select(.name | startswith("verify / "))] |
+            any(.name == "verify / package") and any(.name | startswith("verify / test")) and
+            all(.conclusion == "success")
+          '
+          release=$(gh api "repos/$GH_REPO/releases/tags/$tag")
+          jq -e '(.draft or .prerelease) | not' <<< "$release"
+          gh run download "$RUN_ID" --name distributions --dir dist
+          for file in "rawg-${tag#v}-py3-none-any.whl" "rawg-${tag#v}.tar.gz"; do
+            [[ -f "dist/$file" && ! -L "dist/$file" ]]
+            if jq -e --arg f "$file" 'any(.assets[]; .name == $f)' <<< "$release"; then
+              hash=$(sha256sum "dist/$file" | cut -d ' ' -f1)
+              jq -e --arg f "$file" --arg d "sha256:$hash" 'any(.assets[]; .name == $f and .digest == $d)' <<< "$release"
+            else
+              gh release upload "$tag" "dist/$file"
+            fi
+          done
