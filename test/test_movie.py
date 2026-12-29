@@ -39,7 +39,7 @@ class TestMovie(unittest.TestCase):
                 id = 56, 
                 name = '0', 
                 preview = '', 
-                data = rawg.models.data.Data()
+                data = {'480': 'trailer.mp4'}
             )
         else :
             return Movie(
@@ -49,6 +49,8 @@ class TestMovie(unittest.TestCase):
         """Test Movie"""
         inst_req_only = self.make_instance(include_optional=False)
         inst_req_and_optional = self.make_instance(include_optional=True)
+        self.assertIsNone(inst_req_only.data)
+        self.assertEqual(inst_req_and_optional.to_dict()['data']['480'], 'trailer.mp4')
 
 if __name__ == '__main__':
     unittest.main()

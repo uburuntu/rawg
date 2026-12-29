@@ -55,10 +55,10 @@ class TestGameSingle(unittest.TestCase):
                 website = '0', 
                 rating = 1.337, 
                 rating_top = 56, 
-                ratings = rawg.models.ratings.Ratings(), 
-                reactions = rawg.models.reactions.Reactions(), 
+                ratings = [{'id': 5, 'title': 'exceptional', 'count': 56}],
+                reactions = {'1': 56},
                 added = 56, 
-                added_by_status = rawg.models.added_by_status.Added by status(), 
+                added_by_status = {'owned': 56},
                 playtime = 56, 
                 screenshots_count = 56, 
                 movies_count = 56, 
@@ -82,18 +82,18 @@ class TestGameSingle(unittest.TestCase):
                 parents_count = 56, 
                 additions_count = 56, 
                 game_series_count = 56, 
-                esrb_rating = rawg.models.game_esrb_rating.Game_esrb_rating(
+                esrb_rating = rawg.GameEsrbRating(
                     id = 56, 
                     slug = 'everyone', 
                     name = 'Everyone', ), 
                 platforms = [
-                    rawg.models.game_platforms_inner.Game_platforms_inner(
-                        platform = rawg.models.game_platforms_inner_platform.Game_platforms_inner_platform(
+                    rawg.GamePlatformsInner(
+                        platform = rawg.GamePlatformsInnerPlatform(
                             id = 56, 
                             slug = '', 
                             name = '', ), 
                         released_at = '', 
-                        requirements = rawg.models.game_platforms_inner_requirements.Game_platforms_inner_requirements(
+                        requirements = rawg.GamePlatformsInnerRequirements(
                             minimum = '', 
                             recommended = '', ), )
                     ]
@@ -107,6 +107,8 @@ class TestGameSingle(unittest.TestCase):
         """Test GameSingle"""
         inst_req_only = self.make_instance(include_optional=False)
         inst_req_and_optional = self.make_instance(include_optional=True)
+        self.assertIsNone(inst_req_only.added_by_status)
+        self.assertEqual(inst_req_and_optional.to_dict()['added_by_status'], {'owned': 56})
 
 if __name__ == '__main__':
     unittest.main()
