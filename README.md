@@ -1,82 +1,94 @@
 # rawg
 
-[![PyPI](https://img.shields.io/pypi/v/rawg.svg)](https://pypi.python.org/pypi/rawg)
+[![PyPI](https://img.shields.io/pypi/v/rawg.svg)](https://pypi.org/project/rawg/)
 
-API wrapper for RAWG.io
+An async Python client for the [RAWG video games database](https://rawg.io/).
+Search for games by title, look up details and explore the
+[API endpoints](#documentation-for-api-endpoints).
 
-This Python package is **generated** by the [OpenAPI Generator](https://openapi-generator.tech) project.
+## Getting started
 
-Latest update: November 2022
-
-## Installation & Usage
-### pip install
-
-Install via PyPI:
+Install the client and get a [RAWG API key](https://rawg.io/apidocs).
+Set the `RAWG_API_KEY` environment variable before running the examples.
+They use `asyncio.run`, available in Python 3.7 and later.
 
 ```sh
-pip install rawg
+python -m pip install rawg
 ```
 
-## Getting Started
+### Find a game by title
 
-#### Example
+A display title like `COCOON` can return a 404 when passed directly to
+`games_read`. Use `games_list(search=...)` to find matches first. Games can
+share a title, so check the release date and copy the ID or slug you want.
+
 ```python
 import asyncio
+import os
 
 import rawg
 
 
-async def requests():
-    async with rawg.ApiClient(rawg.Configuration(api_key={'key': 'YOUR_API_KEY'})) as api_client:
-        # Create an instance of the API class
-        api = rawg.GamesApi(api_client)
-
-        # Making requests
-        coros = [api.games_read(id=name) for name in ['grand-theft-auto-v', 'minecraft']]
-
-        # Waiting for requests
-        for coro in asyncio.as_completed(coros):
-            game: rawg.GameSingle = await coro
-            print('——————————————————————————————————————————————')
-            print('        Name |', game.name)
-            print('    Released |', game.released)
-            print('      Rating |', game.rating)
-            print('Achievements |', game.achievements_count)
-            print('     Website |', game.website)
-            print('  Metacritic |', game.metacritic)
-            print('——————————————————————————————————————————————')
-            print()
+async def search(title):
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        page = await api.games_list(search=title)
+        if not page.results:
+            print('No matches')
+        for game in page.results:
+            print(game.name, game.released, game.id, game.slug)
 
 
-if __name__ == '__main__':
-    asyncio.get_event_loop().run_until_complete(requests())
-
-```
-#### Output
-
-```text
-——————————————————————————————————————————————
-        Name | Grand Theft Auto V
-    Released | 2013-09-17
-      Rating | 4.47
-Achievements | 539
-     Website | http://www.rockstargames.com/V/
-  Metacritic | 91
-——————————————————————————————————————————————
-        Name | Minecraft
-    Released | 2009-05-10
-      Rating | 4.42
-Achievements | 744
-     Website | https://classic.minecraft.net/
-  Metacritic | 83
-——————————————————————————————————————————————
+asyncio.run(search('COCOON'))
 ```
 
-## API Docs and API Key
+### Get details by ID or slug
 
-**Link**: https://rawg.io/apidocs
+A slug is the last part of a game's URL. For example, the slug for
+[Grand Theft Auto V](https://rawg.io/games/grand-theft-auto-v) is
+`grand-theft-auto-v`. Replace it with the slug or numeric ID from your search.
 
-## Another libraries
+```python
+import asyncio
+import os
+
+import rawg
+
+
+async def details(game_id):
+    config = rawg.Configuration(api_key={'key': os.environ['RAWG_API_KEY']})
+    async with rawg.ApiClient(config) as client:
+        api = rawg.GamesApi(client)
+        game = await api.games_read(id=game_id)
+        print(game.name, game.released, game.rating, game.website)
+
+
+asyncio.run(details('grand-theft-auto-v'))
+```
+
+See [examples/games_api.py](https://github.com/uburuntu/rawg/blob/master/examples/games_api.py)
+for concurrent lookups.
+
+## Development
+
+The client was generated in November 2022 with
+[OpenAPI Generator](https://openapi-generator.tech). Use the async examples
+above when reading the generated endpoint reference.
+
+`generate.sh` replaces `rawg/` and `docs/`. After regenerating, check API key
+handling in `rawg/api_client.py` and restore the async examples for
+`games_list` and `games_read` in `docs/GamesApi.md`.
+
+To run the offline test suite from a checkout, use Python 3.8 or later.
+The tests use a mock HTTP transport and do not require an API key.
+
+```sh
+python -m pip install -e .
+python -m unittest discover -s test
+```
+
+## Other libraries
 
 **R**: rabiibouhestine/[Rawg](https://github.com/rabiibouhestine/Rawg)
 
@@ -90,7 +102,7 @@ Achievements | 744
 
 ---
 
-# Generated README below
+## RAWG API reference
 
 The largest open video games database.
 
@@ -123,75 +135,6 @@ This Python package is automatically generated by the [OpenAPI Generator](https:
 - API version: v1.0
 - Package version: 1.2.0
 - Build package: org.openapitools.codegen.languages.PythonLegacyClientCodegen
-
-## Requirements.
-
-Python 2.7 and 3.4+
-
-## Installation & Usage
-### pip install
-
-If the python package is hosted on a repository, you can install directly using:
-
-```sh
-pip install git+https://github.com/uburuntu/rawg.git
-```
-(you may need to run `pip` with root permission: `sudo pip install git+https://github.com/uburuntu/rawg.git`)
-
-Then import the package:
-```python
-import rawg
-```
-
-### Setuptools
-
-Install via [Setuptools](http://pypi.python.org/pypi/setuptools).
-
-```sh
-python setup.py install --user
-```
-(or `sudo python setup.py install` to install the package for all users)
-
-Then import the package:
-```python
-import rawg
-```
-
-## Getting Started
-
-Please follow the [installation procedure](#installation--usage) and then run the following:
-
-```python
-from __future__ import print_function
-
-import time
-import rawg
-from rawg.rest import ApiException
-from pprint import pprint
-
-# Defining the host is optional and defaults to https://api.rawg.io/api
-# See configuration.py for a list of all supported configuration parameters.
-configuration = rawg.Configuration(
-    host = "https://api.rawg.io/api"
-)
-
-
-
-# Enter a context with an instance of the API client
-with rawg.ApiClient(configuration) as api_client:
-    # Create an instance of the API class
-    api_instance = rawg.CreatorRolesApi(api_client)
-    page = 56 # int | A page number within the paginated result set. (optional)
-page_size = 56 # int | Number of results to return per page. (optional)
-
-    try:
-        # Get a list of creator positions (jobs).
-        api_response = api_instance.creator_roles_list(page=page, page_size=page_size)
-        pprint(api_response)
-    except ApiException as e:
-        print("Exception when calling CreatorRolesApi->creator_roles_list: %s\n" % e)
-    
-```
 
 ## Documentation for API Endpoints
 
